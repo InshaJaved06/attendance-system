@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Detection Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1D33;
+    --navy-soft:#16264A;
+    --navy-line:#233457;
+    --ivory:#F7F4EE;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C9A25A;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --rust:#B5573F;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--ivory); color:var(--navy); font-family:'Inter', sans-serif; }
+  a{ text-decoration:none; color:inherit; }
+
+  .app{ display:grid; grid-template-columns:250px 1fr; min-height:100vh; }
+
+  /* ============ SIDEBAR (shared) ============ */
+  .sidebar{ background:var(--navy); color:var(--ivory); padding:28px 22px; display:flex; flex-direction:column; }
+  .brand{ font-family:'Fraunces', serif; font-size:19px; font-weight:500; display:flex; align-items:center; gap:9px; padding:6px 8px 30px 8px; }
+  .brand .dot{ width:7px;height:7px;border-radius:50%; background:var(--brass-bright); }
+  .nav-group-label{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(247,244,238,0.35); padding:0 8px; margin:18px 0 10px 0; }
+  .nav-item{ display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:9px; font-size:13.5px; font-weight:500; color:rgba(247,244,238,0.65); margin-bottom:2px; cursor:pointer; transition:background 0.15s ease, color 0.15s ease; }
+  .nav-item:hover{ background:rgba(247,244,238,0.06); color:var(--ivory); }
+  .nav-item.active{ background:var(--navy-soft); color:var(--ivory); box-shadow: inset 3px 0 0 var(--brass-bright); }
+  .nav-item .ic{ width:16px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--brass-bright); }
+  .sidebar-foot{ margin-top:auto; padding:14px 8px; border-top:1px solid var(--navy-line); font-size:12px; color:rgba(247,244,238,0.4); }
+
+  /* ============ MAIN ============ */
+  .main{ padding:36px 44px 60px 44px; }
+
+  .back-link{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted);
+    margin-bottom:20px; cursor:pointer;
+  }
+  .back-link:hover{ color:var(--navy); }
+
+  /* ---- profile header ---- */
+  .profile-header{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--card); border:1px solid var(--hairline); border-radius:16px;
+    padding:26px 28px; margin-bottom:28px;
+  }
+  .profile-left{ display:flex; align-items:center; gap:16px; }
+  .emp-avatar-lg{
+    width:54px;height:54px;border-radius:50%; background:var(--navy); color:var(--ivory);
+    display:flex; align-items:center; justify-content:center; font-family:'Fraunces', serif; font-size:19px; flex-shrink:0;
+  }
+  .profile-name{ font-family:'Fraunces', serif; font-size:22px; font-weight:500; }
+  .profile-meta{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted); margin-top:4px; }
+
+  .profile-stats{ display:flex; gap:34px; }
+  .pstat .pstat-label{ font-size:11.5px; color:var(--muted); margin-bottom:5px; }
+  .pstat .pstat-value{ font-family:'IBM Plex Mono', monospace; font-size:20px; font-weight:500; }
+  .pstat .pstat-value.sage{ color:var(--sage); }
+  .pstat .pstat-value.brass{ color:var(--brass); }
+
+  /* ---- toolbar ---- */
+  .toolbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .toolbar-left{ display:flex; gap:12px; }
+
+  .search-box{ display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--hairline); border-radius:9px; padding:9px 14px; width:200px; }
+  .search-box input{ border:none; background:transparent; outline:none; font-family:'IBM Plex Mono', monospace; font-size:12.5px; width:100%; color:var(--navy); }
+
+  .sort-toggle{
+    display:flex; background:var(--card); border:1px solid var(--hairline); border-radius:9px; padding:4px;
+  }
+  .sort-toggle button{
+    border:none; background:transparent; font-family:'Inter', sans-serif; font-size:12.5px; font-weight:500;
+    padding:8px 14px; border-radius:6px; color:var(--muted); cursor:pointer; transition:all 0.2s ease;
+  }
+  .sort-toggle button.active{ background:var(--navy); color:var(--ivory); }
+
+  .eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--sage); }
+
+  /* ---- grouped log ---- */
+  .day-group{ margin-bottom:22px; }
+  .day-heading{
+    display:flex; align-items:center; gap:12px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted);
+    margin-bottom:10px; padding-left:2px;
+  }
+  .day-heading .count{
+    background:var(--sage-light); color:var(--sage); padding:2px 9px; border-radius:20px; font-size:11px;
+  }
+
+  .log-card{ background:var(--card); border:1px solid var(--hairline); border-radius:14px; overflow:hidden; }
+  .log-row{
+    display:flex; align-items:center; gap:16px;
+    padding:14px 22px; border-bottom:1px solid var(--hairline); font-size:13.5px;
+  }
+  .log-row:last-child{ border-bottom:none; }
+  .log-row:hover{ background:var(--ivory); }
+
+  .log-time{ font-family:'IBM Plex Mono', monospace; font-weight:500; width:90px; color:var(--navy); }
+  .log-marker{ width:8px; height:8px; border-radius:50%; background:var(--sage); flex-shrink:0; }
+  .log-marker.first{ background:var(--brass); }
+  .log-desc{ color:var(--muted); flex:1; }
+  .log-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);
+    background:var(--ivory); padding:4px 10px; border-radius:20px;
+  }
+  .log-tag.first{ background:var(--sage-light); color:var(--sage); }
+
+  @media (max-width: 980px){
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ display:none; }
+    .main{ padding:24px; }
+    .profile-header{ flex-direction:column; align-items:flex-start; gap:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span> Attendance System</div>
+    <div class="nav-group-label">Overview</div>
+    <a href="admin-dashboard.html" class="nav-item"><span class="ic">00</span> Dashboard</a>
+    <a href="admin-employees.html" class="nav-item"><span class="ic">01</span> All Employees</a>
+    <div class="nav-group-label">Records</div>
+    <a href="admin-detection-log.html" class="nav-item active"><span class="ic">02</span> Attendance & Logs</a>
+    <a href="admin-analytics.html" class="nav-item"><span class="ic">03</span> Analytics</a>
+    <div class="nav-group-label">Manage</div>
+    <a href="admin-enrollment.html" class="nav-item"><span class="ic">04</span> Enrollment</a>
+    <div class="sidebar-foot">Attendance System Admin · v1.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <a href="admin-employees.html" class="back-link">← Back to All Employees</a>
+
+    <div class="profile-header">
+      <div class="profile-left">
+        <div class="emp-avatar-lg" id="profileAvatar">—</div>
+        <div>
+          <div class="profile-name" id="profileName">Loading...</div>
+          <div class="profile-meta" id="profileMeta">—</div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div class="pstat"><div class="pstat-label">Total detections</div><div class="pstat-value" id="pstatTotal">—</div></div>
+        <div class="pstat"><div class="pstat-label">First seen</div><div class="pstat-value sage" id="pstatFirst">—</div></div>
+        <div class="pstat"><div class="pstat-label">Last seen</div><div class="pstat-value brass" id="pstatLast">—</div></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="eyebrow" style="align-self:center;">Detection history</span>
+      </div>
+      <div class="toolbar-left">
+        <div class="search-box"><input type="text" id="dateFilter" placeholder="Filter by date (YYYY-MM-DD)"></div>
+        <div class="sort-toggle">
+          <button class="active" id="sortAsc">Earliest first</button>
+          <button id="sortDesc">Latest first</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="groupsContainer"></div>
+
+  </div>
+</div>
+
+<script>
+  const API_BASE = "";
+  const params = new URLSearchParams(window.location.search);
+  const empId = params.get('emp');
+
+  let detections = [];
+  let sortDir = 'asc';
+
+  function initials(name){
+    return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  }
+
+  function groupByDate(list){
+    const groups = {};
+    list.forEach(d => {
+      if(!groups[d.date]) groups[d.date] = [];
+      groups[d.date].push(d.time);
+    });
+    return groups;
+  }
+
+  function formatDateLabel(dateStr){
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' });
+  }
+
+  function render(filterText){
+    let data = [...detections];
+
+    if(filterText){
+      data = data.filter(d => d.date.includes(filterText));
+    }
+
+    const groups = groupByDate(data);
+    let dateKeys = Object.keys(groups).sort((a,b) => new Date(b) - new Date(a));
+
+    const container = document.getElementById('groupsContainer');
+    container.innerHTML = "";
+
+    dateKeys.forEach(dateKey => {
+      let times = groups[dateKey];
+      times.sort((a,b) => sortDir === 'asc' ? a.localeCompare(b) : b.localeCompare(a));
+
+      const groupDiv = document.createElement('div');
+      groupDiv.className = 'day-group';
+      groupDiv.innerHTML = `
+        <div class="day-heading">${formatDateLabel(dateKey)} <span class="count">${times.length} detections</span></div>
+        <div class="log-card">
+          ${times.map((t, i) => {
+            const isFirst = (sortDir === 'asc' && i === 0) || (sortDir === 'desc' && i === times.length-1);
+            const isLast = (sortDir === 'asc' && i === times.length-1) || (sortDir === 'desc' && i === 0);
+            let label = "Recognized at entrance camera";
+            let tagText = "Detected";
+            let tagClass = "";
+            if(isFirst){ label = "First detection of the day"; tagText = "Time in"; tagClass = "first"; }
+            else if(isLast){ label = "Most recent detection"; tagText = "Latest"; }
+            return `
+              <div class="log-row">
+                <div class="log-marker ${tagClass}"></div>
+                <div class="log-time">${t}</div>
+                <div class="log-desc">${label}</div>
+                <div class="log-tag ${tagClass}">${tagText}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      container.appendChild(groupDiv);
+    });
+
+    if(dateKeys.length === 0){
+      container.innerHTML = `<div class="log-card"><div class="log-row" style="justify-content:center; color:var(--muted);">No detections match this filter.</div></div>`;
+    }
+  }
+
+  async function loadEmployee(){
+    if (!empId){
+      document.getElementById('profileName').textContent = "No employee selected";
+      document.getElementById('profileMeta').textContent = "Pick one from All Employees";
+      document.getElementById('groupsContainer').innerHTML =
+        `<div class="log-card"><div class="log-row" style="justify-content:center; color:var(--muted);">Go to <a href="admin-employees.html">All Employees</a> and click "View" on someone.</div></div>`;
+      return;
+    }
+
+    try{
+      const [profileRes, detectionsRes] = await Promise.all([
+        fetch(`${API_BASE}/api/employees/${empId}`),
+        fetch(`${API_BASE}/api/employees/${empId}/detections`)
+      ]);
+
+      if (!profileRes.ok) throw new Error("Employee not found.");
+      const profile = await profileRes.json();
+      detections = await detectionsRes.json();
+
+      document.getElementById('profileAvatar').textContent = initials(profile.name);
+      document.getElementById('profileName').textContent = profile.name;
+      document.getElementById('profileMeta').textContent = `EMP${String(profile.employee_id).padStart(3,'0')} · ${profile.role}` +
+        (profile.created_at ? ` · Added ${profile.created_at} by ${profile.created_by || 'unknown'}` : '');
+      document.getElementById('pstatTotal').textContent = profile.total_detections;
+      document.getElementById('pstatFirst').textContent = profile.first_seen || "—";
+      document.getElementById('pstatLast').textContent = profile.last_seen || "—";
+
+      render('');
+    } catch(err){
+      document.getElementById('profileName').textContent = "Couldn't load employee";
+      document.getElementById('groupsContainer').innerHTML =
+        `<div class="log-card"><div class="log-row" style="justify-content:center; color:var(--rust);">${
+          err.message === "Failed to fetch" ? "Can't reach the server — is uvicorn running?" : err.message
+        }</div></div>`;
+    }
+  }
+
+  loadEmployee();
+
+  document.getElementById('dateFilter').addEventListener('input', (e) => render(e.target.value));
+
+  document.getElementById('sortAsc').addEventListener('click', () => {
+    sortDir = 'asc';
+    document.getElementById('sortAsc').classList.add('active');
+    document.getElementById('sortDesc').classList.remove('active');
+    render(document.getElementById('dateFilter').value);
+  });
+  document.getElementById('sortDesc').addEventListener('click', () => {
+    sortDir = 'desc';
+    document.getElementById('sortDesc').classList.add('active');
+    document.getElementById('sortAsc').classList.remove('active');
+    render(document.getElementById('dateFilter').value);
+  });
+</script>
+
+</body>
+</html>

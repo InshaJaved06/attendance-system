@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Key Scan Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1D33;
+    --navy-soft:#16264A;
+    --navy-line:#233457;
+    --ivory:#F7F4EE;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C9A25A;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --rust:#B5573F;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+    --bg-highlight:#FAF8F3;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--ivory); color:var(--navy); font-family:'Inter', sans-serif; }
+  a{ text-decoration:none; color:inherit; }
+
+  .app{ display:grid; grid-template-columns:250px 1fr; min-height:100vh; }
+
+  /* ============ SIDEBAR (shared) ============ */
+  .sidebar{ background:var(--navy); color:var(--ivory); padding:28px 22px; display:flex; flex-direction:column; }
+  .brand{ font-family:'Fraunces', serif; font-size:19px; font-weight:500; display:flex; align-items:center; gap:9px; padding:6px 8px 30px 8px; }
+  .brand .dot{ width:7px;height:7px;border-radius:50%; background:var(--brass-bright); }
+  .nav-group-label{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(247,244,238,0.35); padding:0 8px; margin:18px 0 10px 0; }
+  .nav-item{ display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:9px; font-size:13.5px; font-weight:500; color:rgba(247,244,238,0.65); margin-bottom:2px; cursor:pointer; transition:background 0.15s ease, color 0.15s ease; }
+  .nav-item:hover{ background:rgba(247,244,238,0.06); color:var(--ivory); }
+  .nav-item.active{ background:var(--navy-soft); color:var(--ivory); box-shadow: inset 3px 0 0 var(--brass-bright); }
+  .nav-item .ic{ width:16px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--brass-bright); }
+  .sidebar-foot{ margin-top:auto; padding:14px 8px; border-top:1px solid var(--navy-line); font-size:12px; color:rgba(247,244,238,0.4); }
+
+  /* ============ MAIN ============ */
+  .main{ padding:36px 44px 60px 44px; }
+
+  .page-title{ font-family:'Fraunces', serif; font-size:26px; font-weight:500; margin-bottom:6px; }
+  .page-subtitle{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--muted); margin-bottom:28px; }
+
+  /* ---- toolbar ---- */
+  .table-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+  .filter-group { display: flex; gap: 10px; align-items: center; }
+  .search-box { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 12px; width: 220px; }
+  .search-box input { border: none; background: transparent; outline: none; font-family:'IBM Plex Mono', monospace; font-size: 12.5px; width: 100%; color: var(--navy); }
+  .search-box .ic { color: var(--muted); font-size: 14px; }
+  .btn-refresh { background: var(--card); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--navy); cursor: pointer; transition: all 0.2s ease; }
+  .btn-refresh:hover { background: var(--bg-highlight); border-color: var(--muted); }
+
+  /* ---- table ---- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 12px 18px; border-bottom: 1px solid var(--hairline); background: var(--bg-highlight); }
+  tbody td { padding: 12px 18px; font-size: 13px; border-bottom: 1px solid var(--hairline); color: var(--navy); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg-highlight); }
+
+  .tag-pill{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; background:var(--bg-highlight); border:1px solid var(--hairline); border-radius:6px; padding:3px 8px; color:var(--brass); }
+  .driver-name{ font-weight:600; }
+  .empty-state{ padding:40px; text-align:center; color:var(--muted); font-family:'IBM Plex Mono', monospace; font-size:13px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span> Attendance System</div>
+    <div class="nav-group-label">Overview</div>
+    <a href="admin-dashboard.html" class="nav-item"><span class="ic">00</span> Dashboard</a>
+    <a href="admin-employees.html" class="nav-item"><span class="ic">01</span> All Employees</a>
+    <div class="nav-group-label">Records</div>
+    <a href="admin-detection-log.html" class="nav-item"><span class="ic">02</span> Attendance & Logs</a>
+    <a href="admin-analytics.html" class="nav-item"><span class="ic">03</span> Analytics</a>
+    <a href="admin-key-log.html" class="nav-item active"><span class="ic">05</span> Key Scan Log</a>
+    <div class="nav-group-label">Manage</div>
+    <a href="admin-enrollment.html" class="nav-item"><span class="ic">04</span> Enrollment</a>
+    <div class="sidebar-foot">Attendance System Admin · v1.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <div class="page-title">Key Scan Log</div>
+    <div class="page-subtitle">Which driver picked up which car key today — linked automatically from their face check-in</div>
+
+    <div class="table-toolbar">
+      <div class="filter-group">
+        <div class="search-box">
+          <span class="ic">📅</span>
+          <input type="date" id="dateFilter">
+        </div>
+        <div class="search-box">
+          <span class="ic">🔍</span>
+          <input type="text" id="nameFilter" placeholder="Filter by driver name">
+        </div>
+      </div>
+      <button class="btn-refresh" id="refreshBtn">Refresh</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Driver</th>
+            <th>Key Tag ID</th>
+            <th>Scan Time</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody">
+        </tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">No key scans recorded for this date yet.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API_BASE = "";
+  let allLogs = [];
+
+  const dateFilter = document.getElementById('dateFilter');
+  const nameFilter = document.getElementById('nameFilter');
+  const tbody = document.getElementById('logTableBody');
+  const emptyState = document.getElementById('emptyState');
+
+  // Default to today, in the format the API expects (YYYY-MM-DD)
+  const today = new Date().toISOString().split('T')[0];
+  dateFilter.value = today;
+
+  async function loadLogs() {
+    const date = dateFilter.value || today;
+    try {
+      const res = await fetch(`${API_BASE}/api/key-scan-log?date=${date}`);
+      const data = await res.json();
+      allLogs = data.logs || [];
+      render();
+    } catch (err) {
+      tbody.innerHTML = '';
+      emptyState.style.display = 'block';
+      emptyState.textContent = 'Could not load key scan log — is the backend running?';
+    }
+  }
+
+  function render() {
+    const nameQuery = nameFilter.value.trim().toLowerCase();
+    const filtered = allLogs.filter(l => !nameQuery || l.name.toLowerCase().includes(nameQuery));
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      emptyState.style.display = 'block';
+      emptyState.textContent = 'No key scans recorded for this date yet.';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    tbody.innerHTML = filtered.map(l => `
+      <tr>
+        <td class="driver-name">${l.name}</td>
+        <td><span class="tag-pill">${l.key_tag_id}</span></td>
+        <td>${l.scan_time || '—'}</td>
+      </tr>
+    `).join('');
+  }
+
+  dateFilter.addEventListener('change', loadLogs);
+  nameFilter.addEventListener('input', render);
+  document.getElementById('refreshBtn').addEventListener('click', loadLogs);
+
+  loadLogs();
+</script>
+
+</body>
+</html>

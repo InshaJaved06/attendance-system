@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1D33;
+    --navy-soft:#16264A;
+    --navy-line:#233457;
+    --ivory:#F7F4EE;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C9A25A;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --rust:#B5573F;
+    --rust-light:#F3E1DC;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+    --bg-highlight: #FAF8F5;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--ivory); color:var(--navy); font-family:'Inter', sans-serif; }
+  a{ text-decoration:none; color:inherit; }
+
+  .app{ display:grid; grid-template-columns:250px 1fr; min-height:100vh; }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar{ background:var(--navy); color:var(--ivory); padding:28px 22px; display:flex; flex-direction:column; position: sticky; top: 0; height: 100vh; }
+  .brand{ font-family:'Fraunces', serif; font-size:19px; font-weight:500; display:flex; align-items:center; gap:9px; padding:6px 8px 30px 8px; }
+  .brand .dot{ width:7px;height:7px;border-radius:50%; background:var(--brass-bright); }
+  .nav-group-label{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(247,244,238,0.35); padding:0 8px; margin:18px 0 10px 0; }
+  .nav-item{ display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:9px; font-size:13.5px; font-weight:500; color:rgba(247,244,238,0.65); margin-bottom:2px; cursor:pointer; transition:background 0.15s ease, color 0.15s ease; }
+  .nav-item:hover{ background:rgba(247,244,238,0.06); color:var(--ivory); }
+  .nav-item.active{ background:var(--navy-soft); color:var(--ivory); box-shadow: inset 3px 0 0 var(--brass-bright); }
+  .nav-item .ic{ width:16px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--brass-bright); }
+  .sidebar-foot{ margin-top:auto; padding:14px 8px; border-top:1px solid var(--navy-line); font-size:12px; color:rgba(247,244,238,0.4); }
+
+  /* ============ MAIN ============ */
+  .main{ padding:36px 44px 60px 44px; overflow-y: auto; }
+
+  .eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--sage); display:block; margin-bottom:8px; }
+  h1{ font-family:'Fraunces', serif; font-weight:400; font-size:30px; margin:0 0 24px 0; }
+  h1 em{ font-style:italic; color:var(--brass); font-weight:500; }
+
+  /* ============ TABS NAVIGATION ============ */
+  .tabs-nav { display: flex; gap: 6px; border-bottom: 1px solid var(--hairline); padding-bottom: 2px; margin-bottom: 28px; }
+  .tab-btn { background: transparent; border: none; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: var(--muted); padding: 10px 18px; border-radius: 8px 8px 0 0; cursor: pointer; transition: all 0.2s ease; position: relative; }
+  .tab-btn:hover { color: var(--navy); background: rgba(247,244,238,0.5); }
+  .tab-btn.active { color: var(--navy); font-weight: 600; }
+  .tab-btn.active::after { content: ""; position: absolute; bottom: -3px; left: 0; right: 0; height: 3px; background: var(--brass-bright); border-radius: 2px; }
+
+  .tab-content { display: none; animation: fadeIn 0.25s ease-out; }
+  .tab-content.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ============ DASHBOARD OVERVIEW ============ */
+  .stats-row{ display:grid; grid-template-columns:repeat(5, 1fr); gap:16px; margin-bottom:28px; }
+  .stat-card{ background:var(--card); border:1px solid var(--hairline); border-radius:14px; padding:20px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(15,29,51,0.04); }
+  .stat-card.active { border-color: var(--brass-bright); box-shadow: 0 0 0 1px var(--brass-bright); background: var(--bg-highlight); }
+  .stat-card .stat-label{ font-size:12px; color:var(--muted); margin-bottom:10px; font-weight: 500; }
+  .stat-card .stat-value{ font-family:'IBM Plex Mono', monospace; font-size:26px; font-weight:500; }
+  .stat-card .stat-value.sage{ color:var(--sage); }
+  .stat-card .stat-value.rust{ color:var(--rust); }
+  .stat-card .stat-value.brass{ color:var(--brass); }
+
+  .date-picker-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .date-picker-row label { font-size: 13.5px; font-weight: 600; color: var(--navy); margin-right: 10px; }
+  .date-input { font-family: 'IBM Plex Mono', monospace; font-size: 13px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: 8px; outline: none; background: var(--card); }
+
+  /* Drill-down section */
+  .drilldown-title { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; margin: 0 0 12px 0; }
+  .drilldown-sub { font-size: 12.5px; color: var(--muted); margin-top: -8px; margin-bottom: 16px; }
+
+  /* ============ CARD STYLING ============ */
+  .card{ background:var(--card); border:1px solid var(--hairline); border-radius:16px; padding:26px; margin-bottom: 24px; }
+  .card h3{ font-family:'Fraunces', serif; font-size:18px; font-weight:500; margin:0 0 6px 0; }
+  .card .card-sub{ font-size:12px; color:var(--muted); margin:0 0 20px 0; }
+
+  /* ============ TABLE TOOLBAR ============ */
+  .table-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+  .filter-group { display: flex; gap: 10px; align-items: center; }
+  .search-box { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 12px; width: 220px; }
+  .search-box input { border: none; background: transparent; outline: none; font-size: 13px; width: 100%; color: var(--navy); }
+  .search-box .ic { color: var(--muted); font-size: 14px; }
+
+  .export-group { display: flex; gap: 8px; }
+  .btn-export { background: var(--card); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--navy); cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-export:hover { background: var(--bg-highlight); border-color: var(--muted); }
+  .btn-export .ic { color: var(--brass-bright); font-weight: bold; }
+
+  /* ============ DATA TABLES ============ */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 12px 18px; border-bottom: 1px solid var(--hairline); background: var(--bg-highlight); }
+  tbody td { padding: 12px 18px; font-size: 13px; border-bottom: 1px solid var(--hairline); color: var(--navy); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg-highlight); }
+
+  /* History table has 15 columns — tighter padding/font so more of it
+     fits on screen before you need to scroll right. */
+  #tab-history thead th { padding: 10px 10px; font-size: 10px; white-space: nowrap; }
+  #tab-history tbody td { padding: 10px 10px; font-size: 12px; white-space: nowrap; }
+
+  .status-tag { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; padding: 3px 8px; border-radius: 12px; font-weight: 500; display: inline-block; }
+  .status-tag.present { background: var(--sage-light); color: var(--sage); }
+  .status-tag.absent { background: var(--rust-light); color: var(--rust); }
+  .status-tag.violation { background: #FAF0EC; color: var(--rust); border: 1px solid rgba(181,87,63,0.15); }
+  .status-tag.neutral { background: var(--hairline); color: var(--muted); }
+
+  .time-text { font-family: 'IBM Plex Mono', monospace; }
+  .time-text.dim { color: var(--muted); }
+
+  /* ============ POLICY CONFIGURATION FORM ============ */
+  .policy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .form-group input, .form-group select { padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13.5px; outline: none; background: #fff; color: var(--navy); }
+  .form-group input:focus, .form-group select:focus { border-color: var(--brass-bright); box-shadow: 0 0 0 3px rgba(201,162,90,0.14); }
+  .form-group select { appearance: none; background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8577' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; padding-right: 30px; }
+
+  .btn-submit-policy { background: var(--navy); color: var(--ivory); border: none; padding: 11px 20px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-submit-policy:hover { background: var(--navy-soft); }
+  .btn-submit-policy:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .override-checkbox-container { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; background: var(--bg-highlight); padding: 12px 16px; border-radius: 8px; border: 1px dashed var(--hairline); }
+  .override-checkbox-container input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--brass); cursor: pointer; }
+  .override-checkbox-container label { font-size: 13px; font-weight: 600; cursor: pointer; }
+
+  .badge-count { background: var(--navy-soft); color: var(--ivory); padding: 2px 7px; border-radius: 12px; font-size: 10px; font-family: 'IBM Plex Mono', monospace; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+
+  /* Dropdown search */
+  .select-search-box { position: relative; }
+
+  /* Admin identity chip */
+  .admin-chip{ display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--hairline); padding:8px 14px 8px 8px; border-radius:30px; }
+  .admin-chip .avatar{ width:30px;height:30px;border-radius:50%; background:var(--navy); color:var(--ivory); display:flex;align-items:center;justify-content:center; font-family:'Fraunces', serif; font-size:12.5px; }
+  .admin-chip .meta{ font-size:12.5px; }
+  .admin-chip .meta .name{ font-weight:600; }
+  .admin-chip .meta .role{ color:var(--muted); font-size:11px; }
+
+  @media (max-width: 1050px){
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .policy-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 980px){
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ display:none; }
+    .main{ padding:24px; }
+  }
+
+  /* ============ MODAL STYLING ============ */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 29, 51, 0.6);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    width: 600px;
+    max-width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 30px;
+    box-shadow: 0 12px 30px rgba(15, 29, 51, 0.15);
+    animation: modalSlideUp 0.25s ease-out;
+  }
+  @keyframes modalSlideUp {
+    from { transform: translateY(15px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 12px;
+  }
+  .modal-header h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    margin: 0;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--muted);
+    line-height: 1;
+    padding: 0;
+  }
+  .modal-close:hover {
+    color: var(--rust);
+  }
+  .r-timing-cell {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    background: #faf8f5;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span> Attendance System</div>
+    <div class="nav-group-label">Overview</div>
+    <a href="admin-dashboard.html" class="nav-item active"><span class="ic">00</span> Dashboard</a>
+    <a href="admin-employees.html" class="nav-item"><span class="ic">01</span> All Employees</a>
+    <div class="nav-group-label">Records</div>
+    <a href="admin-detection-log.html" class="nav-item"><span class="ic">02</span> Attendance & Logs</a>
+    <a href="admin-analytics.html" class="nav-item"><span class="ic">03</span> Analytics</a>
+    <div class="nav-group-label">Manage</div>
+    <a href="admin-enrollment.html" class="nav-item"><span class="ic">04</span> Enrollment</a>
+    <a href="admin-key-log.html" class="nav-item"><span class="ic">05</span> Key Scan Log</a>
+    <div class="sidebar-foot">Attendance System Admin · v1.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:30px;">
+      <div>
+        <span class="eyebrow">Administrative</span>
+        <h1>HR & Admin <em>dashboard</em></h1>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="admin-chip">
+          <div class="avatar" id="adminAvatar">A</div>
+          <div class="meta">
+            <div class="name" id="adminName">Admin</div>
+            <div class="role" id="adminRole">Not signed in</div>
+          </div>
+        </div>
+        <button onclick="adminSignOut()" title="Sign out" style="display:flex; align-items:center; gap:7px; background:var(--card); border:1px solid var(--hairline); color:var(--rust); font-family:'Inter', sans-serif; font-size:13px; font-weight:600; padding:9px 16px; border-radius:9px; cursor:pointer; transition:background 0.15s ease;" onmouseover="this.style.background='var(--rust-light)'" onmouseout="this.style.background='var(--card)'">
+          <span style="font-family:'IBM Plex Mono', monospace;">&#9099;</span> Sign Out
+        </button>
+      </div>
+    </div>
+
+    <!-- TABS NAV -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+      <button class="tab-btn" onclick="switchTab('history')">Attendance History</button>
+      <button class="tab-btn" onclick="switchTab('reports')">Monthly Reports</button>
+      <button class="tab-btn" onclick="switchTab('settings')">Policy Settings</button>
+      <button class="tab-btn" onclick="switchTab('shifts')">Shifts</button>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="date-picker-row">
+        <div style="display:flex; align-items:center;">
+          <label for="overviewDate">Select Date:</label>
+          <input type="date" id="overviewDate" class="date-input" onchange="loadOverviewStats()">
+        </div>
+        <div class="drilldown-sub" style="margin:0;" id="statsUpdatedLabel">Viewing today</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card active" id="card-total" onclick="drilldown('total')">
+          <div class="stat-label">Total workforce</div>
+          <div class="stat-value" id="val-total">—</div>
+        </div>
+        <div class="stat-card" id="card-present" onclick="drilldown('present')">
+          <div class="stat-label">Present today</div>
+          <div class="stat-value sage" id="val-present">—</div>
+        </div>
+        <div class="stat-card" id="card-absent" onclick="drilldown('absent')">
+          <div class="stat-label">Absent today</div>
+          <div class="stat-value rust" id="val-absent">—</div>
+        </div>
+        <div class="stat-card" id="card-late" onclick="drilldown('late')">
+          <div class="stat-label">Late arrivals</div>
+          <div class="stat-value brass" id="val-late">—</div>
+        </div>
+        <div class="stat-card" id="card-early" onclick="drilldown('early')">
+          <div class="stat-label">Early departures</div>
+          <div class="stat-value rust" id="val-early">—</div>
+        </div>
+      </div>
+
+      <div class="card" id="drilldown-section">
+        <h3 id="drilldown-title" class="drilldown-title">Workforce List</h3>
+        <p class="drilldown-sub" id="drilldown-desc">Click a card above to inspect the employee list.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr id="drilldown-headers">
+                <th>Employee</th>
+                <th>Role</th>
+                <th>Time In</th>
+                <th>Lunch Out</th>
+                <th>Lunch In</th>
+                <th>Time Out</th>
+                <th>Status</th>
+                <th>Overtime</th>
+                <th>Key Tag</th>
+              </tr>
+            </thead>
+            <tbody id="drilldownTableBody">
+              <tr>
+                <td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">Loading stats...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ATTENDANCE HISTORY -->
+    <div id="tab-history" class="tab-content">
+      <div class="card">
+        <h3>Attendance History logs</h3>
+        <p class="card-sub">Query historical daily check-in, lunch status, checkout, and calculated overtime.</p>
+        
+        <div class="table-toolbar">
+          <div class="filter-group">
+            <div class="search-box">
+              <span class="ic">⌕</span>
+              <input type="text" id="histSearch" placeholder="Search employee..." oninput="loadHistory()">
+            </div>
+            <input type="date" id="histStart" class="date-input" onchange="loadHistory()">
+            <span style="font-size:12px; color:var(--muted);">to</span>
+            <input type="date" id="histEnd" class="date-input" onchange="loadHistory()">
+          </div>
+          <div class="export-group">
+            <button class="btn-export" onclick="exportHistory('excel')"><span class="ic">⤓</span> Excel</button>
+            <button class="btn-export" onclick="exportHistory('pdf')"><span class="ic">⤓</span> PDF</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Check In</th>
+                <th>Lunch Out</th>
+                <th>Lunch In</th>
+                <th>Check Out</th>
+                <th>Status</th>
+                <th>Total Working Hours</th>
+                <th>Overtime</th>
+                <th>Office Start</th>
+                <th>Late Grace</th>
+                <th>Office End</th>
+                <th>Early Grace</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr><td colspan="15" style="text-align:center; color:var(--muted); padding:30px;">Filter date and click search...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="card-sub" style="margin-top:10px;">Office Start / Late Grace / Office End / Early Grace reflect the policy actually in effect for that employee on that day — not today's policy, even if HR has changed it since.</p>
+      </div>
+    </div>
+
+    <!-- TAB 3: MONTHLY REPORTS -->
+    <div id="tab-reports" class="tab-content">
+      <div class="card">
+        <h3>Monthly summary aggregates</h3>
+        <p class="card-sub">View total work days present, total late days, total absences, and cumulative monthly overtime.</p>
+
+        <div class="table-toolbar">
+          <div class="filter-group">
+            <div class="search-box">
+              <span class="ic">⌕</span>
+              <input type="text" id="reportSearch" placeholder="Search employee..." oninput="loadMonthlyReports()">
+            </div>
+            <select id="reportMonth" class="date-input" style="padding: 7px 30px 7px 12px;" onchange="loadMonthlyReports()"></select>
+            <select id="reportYear" class="date-input" style="padding: 7px 30px 7px 12px;" onchange="loadMonthlyReports()"></select>
+          </div>
+          <div class="export-group">
+            <button class="btn-export" onclick="exportMonthly('excel')"><span class="ic">⤓</span> Excel</button>
+            <button class="btn-export" onclick="exportMonthly('pdf')"><span class="ic">⤓</span> PDF</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Period</th>
+                <th>Days Present</th>
+                <th>Late Days</th>
+                <th>Early Days</th>
+                <th>Absences</th>
+                <th>Total Overtime</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody">
+              <tr><td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">Select period...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: POLICY SETTINGS -->
+    <div id="tab-settings" class="tab-content">
+      <div class="policy-grid">
+        
+        <!-- Left: Global configuration -->
+        <div class="card">
+          <h3>Global Attendance settings</h3>
+          <p class="card-sub">Configure office margins applied to the entire workforce by default. (Admin only)</p>
+          
+          <form id="globalPolicyForm" onsubmit="saveGlobalPolicy(event)">
+            <div class="form-row">
+              <div class="form-group" style="grid-column: span 2;">
+                <label>Total Working Hours</label>
+                <input type="text" id="gTotalHoursDisplay" readonly disabled style="font-weight:700; font-family:'IBM Plex Mono', monospace; font-size:28px; text-align:center; padding:16px; background:#f7f3ea;" value="—">
+              </div>
+            </div>
+            <div class="form-row" style="display:none;">
+              <div class="form-group">
+                <label>Office Start Time</label>
+                <input type="time" id="gOfficeStart" required oninput="updateGlobalTotalHours()">
+              </div>
+              <div class="form-group">
+                <label>Office End Time</label>
+                <input type="time" id="gOfficeEnd" required oninput="updateGlobalTotalHours()">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Late Grace Cutoff</label>
+                <input type="time" id="gLateGrace" required>
+              </div>
+              <div class="form-group">
+                <label>Early Grace Time</label>
+                <input type="time" id="gEarlyGrace" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Lunch Start</label>
+                <input type="time" id="gLunchOut" required>
+              </div>
+              <div class="form-group">
+                <label>Lunch Return Cutoff</label>
+                <input type="time" id="gLunchIn" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Overtime Minimum Threshold (minutes)</label>
+                <input type="number" id="gOvertimeThreshold" min="0" placeholder="e.g. 15 or 30" required>
+              </div>
+              <div class="form-group">
+                <label>Max Overtime Allowed (per day)</label>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                  <input type="number" id="gMaxOvertimeHrs" min="0" placeholder="hrs" required style="text-align:center;">
+                  <input type="number" id="gMaxOvertimeMins" min="0" max="59" placeholder="mins" required style="text-align:center;">
+                </div>
+              </div>
+            </div>
+            
+            <div style="margin-top: 20px;" id="globalPolicyActionArea">
+              <button type="submit" class="btn-submit-policy">Save Global Policy</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right: Employee customization overrides -->
+        <div class="card">
+          <h3>Custom Employee policy overrides</h3>
+          <p class="card-sub">HR/Admin can customize check-in buffers or overtime thresholds for individual employees.</p>
+          
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label>Select Employee</label>
+            <select id="policyEmployeeSelect" onchange="loadEmployeePolicy()">
+              <option value="">-- Select an employee --</option>
+            </select>
+          </div>
+
+          <form id="employeePolicyForm" onsubmit="saveEmployeePolicy(event)" style="display: none;">
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label>Assign Shift</label>
+              <select id="employeeShiftSelect" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+                <option value="">-- No Shift / Default Policy --</option>
+              </select>
+            </div>
+
+            <div class="override-checkbox-container">
+              <input type="checkbox" id="overrideCheckbox" onchange="toggleOverrideFormFields()">
+              <label for="overrideCheckbox">Enable custom settings override for this employee</label>
+            </div>
+
+            <div id="overrideFormFields" style="opacity: 0.5; pointer-events: none; transition: opacity 0.2s ease;">
+              <div class="form-row">
+                <div class="form-group" style="grid-column: span 2;">
+                  <label>Total Working Hours</label>
+                  <input type="text" id="eTotalHoursDisplay" readonly disabled style="font-weight:700; font-family:'IBM Plex Mono', monospace; font-size:28px; text-align:center; padding:16px; background:#f7f3ea;" value="—">
+                </div>
+              </div>
+              <div class="form-row" style="display:none;">
+                <div class="form-group">
+                  <label>Office Start Time</label>
+                  <input type="time" id="eOfficeStart" oninput="updateEmployeeTotalHours()">
+                </div>
+                <div class="form-group">
+                  <label>Office End Time</label>
+                  <input type="time" id="eOfficeEnd" oninput="updateEmployeeTotalHours()">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Late Grace Cutoff</label>
+                  <input type="time" id="eLateGrace">
+                </div>
+                <div class="form-group">
+                  <label>Early Grace Time</label>
+                  <input type="time" id="eEarlyGrace">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Lunch Start</label>
+                  <input type="time" id="eLunchOut">
+                </div>
+                <div class="form-group">
+                  <label>Lunch Return Cutoff</label>
+                  <input type="time" id="eLunchIn">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Overtime Minimum Threshold (minutes)</label>
+                  <input type="number" id="eOvertimeThreshold" min="0" placeholder="e.g. 15 or 30">
+                </div>
+                <div class="form-group">
+                  <label>Max Overtime Allowed (per day)</label>
+                  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <input type="number" id="eMaxOvertimeHrs" min="0" placeholder="hrs" style="text-align:center;">
+                    <input type="number" id="eMaxOvertimeMins" min="0" max="59" placeholder="mins" style="text-align:center;">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+              <button type="submit" class="btn-submit-policy">Save Employee Policy</button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top: 24px;">
+        <h3>Employee Policy Overview</h3>
+        <p class="card-sub">What's actually saved for each employee right now — their own override where HR set one, otherwise the global default.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Role</th>
+                <th>Assigned Shift</th>
+                <th>Office Start</th>
+                <th>Late Grace</th>
+                <th>Office End</th>
+                <th>Early Grace</th>
+                <th>Total Working Hours</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="policyOverviewTableBody">
+              <tr><td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: SHIFTS MANAGEMENT -->
+    <div id="tab-shifts" class="tab-content">
+      <div class="policy-grid">
+        <!-- Left: Add New Shift -->
+        <div class="card">
+          <h3>Add New Shift</h3>
+          <p class="card-sub">Create a new shift profile. You will define its calendar timings and rest days next.</p>
+          <form id="addShiftForm" onsubmit="handleShiftSubmit(event)">
+            <div class="form-row">
+              <div class="form-group" style="grid-column: span 2;">
+                <label>Shift Title</label>
+                <input type="text" id="shiftTitle" placeholder="e.g. Day Shift or Rotating Shift B" required style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+              </div>
+            </div>
+            <div class="form-row" style="margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="form-group">
+                <label>Short Name</label>
+                <input type="text" id="shiftShortName" placeholder="e.g. DS or RS-B" required style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+              </div>
+              <div class="form-group" style="display: flex; align-items: center; gap: 8px; padding-top: 25px;">
+                <input type="checkbox" id="shiftIsGeneral" checked style="width: 18px; height: 18px;">
+                <label for="shiftIsGeneral" style="margin: 0; font-size: 13.5px; font-weight: 500; cursor: pointer;">General Category Shift?</label>
+              </div>
+            </div>
+            
+            <div class="form-row" style="margin-top: 15px; align-items: center;">
+              <div class="form-group" style="flex: 1;">
+                <label>Shift Timings Configuration</label>
+                <div style="display: flex; gap: 8px; width: 100%;">
+                  <select id="shiftTimingConfig" style="flex: 1; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+                    <option value="global">Global Policy Settings</option>
+                  </select>
+                  <button type="button" class="btn-export" onclick="switchTab('settings')" title="Direct to policy settings" style="padding: 8px 12px; font-size: 16px;">
+                    📅
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <div style="margin-top: 24px;">
+              <button type="submit" class="btn-submit-policy" style="width: 100%;">Save Shift & Configure Calendar →</button>
+            </div>
+          </form>
+        </div>
+        
+        <!-- Right: Existing Shifts -->
+        <div class="card">
+          <h3>Existing Shifts</h3>
+          <p class="card-sub">Manage active shift profiles and generate yearly work calendars.</p>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+            <input type="checkbox" id="showInactiveShifts" onchange="loadShiftsTab()" style="width:16px; height:16px;">
+            <label for="showInactiveShifts" style="margin:0; font-size:13px; cursor:pointer;">Show deactivated shifts</label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Shift Name</th>
+                  <th>Short Name</th>
+                  <th>Created</th>
+                  <th>Calendar Status</th>
+                  <th>View Calendar</th>
+                  <th>Configure Calendar</th>
+                  <th>Shift</th>
+                  <th>Calendar</th>
+                </tr>
+              </thead>
+              <tbody id="shiftsTableBody">
+                <tr><td colspan="8" style="text-align:center; color:var(--muted); padding:30px;">Loading shifts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API_BASE = "";
+  let currentAdminName = "";
+  let currentAdminRole = "Not signed in";
+  
+  // Dashboard overview lists
+  let dashboardData = {
+    total: [],
+    present: [],
+    absent: [],
+    late: [],
+    early: []
+  };
+  let currentDrilldownCategory = "total";
+
+  // Init page identity
+  try{
+    const stored = sessionStorage.getItem('adminIdentity');
+    if (stored){
+      const identity = JSON.parse(stored);
+      currentAdminName = identity.name;
+      document.getElementById('adminAvatar').textContent = identity.name.charAt(0).toUpperCase();
+      document.getElementById('adminName').textContent = identity.name;
+      currentAdminRole = `EMP${String(identity.employee_id).padStart(3,'0')}`;
+      document.getElementById('adminRole').textContent = currentAdminRole;
+    }
+  } catch(e) { }
+
+  // Set default dates
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  const todayStr = `${yyyy}-${mm}-${dd}`;
+  
+  document.getElementById('overviewDate').value = todayStr;
+  document.getElementById('histStart').value = `${yyyy}-${mm}-01`;
+  document.getElementById('histEnd').value = todayStr;
+
+  // Build Month/Year selectors for reports
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const selectMonth = document.getElementById('reportMonth');
+  const selectYear = document.getElementById('reportYear');
+  
+  monthNames.forEach((m, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx + 1;
+    opt.textContent = m;
+    if (idx === today.getMonth()) opt.selected = true;
+    selectMonth.appendChild(opt);
+  });
+
+  for (let y = yyyy - 2; y <= yyyy + 1; y++) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y;
+    if (y === yyyy) opt.selected = true;
+    selectYear.appendChild(opt);
+  }
+
+  // Enforce HR permissions in Settings UI
+  const isAdmin = currentAdminName.toLowerCase() === 'admin';
+  if (!isAdmin) {
+    const globalForm = document.getElementById('globalPolicyForm');
+    Array.from(globalForm.elements).forEach(el => el.disabled = true);
+    document.getElementById('globalPolicyActionArea').innerHTML = 
+      `<div class="status-tag violation">Global settings can only be modified by the System Administrator.</div>`;
+  }
+
+  // Switch tabs
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('active');
+      if (btn.textContent.toLowerCase().includes(tabName) || (tabName === 'shifts' && btn.textContent.toLowerCase().includes('shift'))) btn.classList.add('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+
+    if (tabName === 'overview') loadOverviewStats();
+    if (tabName === 'history') loadHistory();
+    if (tabName === 'reports') loadMonthlyReports();
+    if (tabName === 'settings') loadSettingsTab();
+    if (tabName === 'shifts') loadShiftsTab();
+  }
+
+  // Format statuses for display
+  function formatStatus(status) {
+    if (!status) return `<span class="status-tag absent">Absent</span>`;
+    if (status.trim() === 'Present') return `<span class="status-tag present">Present</span>`;
+    if (status.trim() === 'Absent') return `<span class="status-tag absent">Absent</span>`;
+    
+    // Violation list
+    return status.split(',').map(tag => {
+      const clean = tag.trim();
+      return `<span class="status-tag violation" style="margin-right:4px; margin-bottom:4px;">${clean}</span>`;
+    }).join('');
+  }
+
+  // Format overtime
+  function formatOvertime(mins) {
+    if (!mins) return '—';
+    const hrs = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${hrs}h ${m}m`;
+  }
+
+  // Format time
+  function formatTime(t) {
+    return t ? `<span class="time-text">${t}</span>` : `<span class="time-text dim">—</span>`;
+  }
+
+  // ============ TAB 1: OVERVIEW STATISTICS ============
+  async function loadOverviewStats() {
+    const selectedDate = document.getElementById('overviewDate').value;
+    const statsUpdated = document.getElementById('statsUpdatedLabel');
+    if (selectedDate === todayStr) {
+      statsUpdated.textContent = "Viewing today";
+    } else {
+      statsUpdated.textContent = `Viewing date: ${selectedDate}`;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/dashboard-stats?date=${selectedDate}&admin_name=${encodeURIComponent(currentAdminName)}`);
+      const data = await res.json();
+      
+      // Save data
+      dashboardData.total = data.present_employees.concat(data.absent_employees);
+      dashboardData.present = data.present_employees;
+      dashboardData.absent = data.absent_employees;
+      dashboardData.late = data.late_employees;
+      dashboardData.early = data.early_employees;
+
+      // Update cards
+      document.getElementById('val-total').textContent = data.total_employees;
+      document.getElementById('val-present').textContent = data.present_count;
+      document.getElementById('val-absent').textContent = data.absent_count;
+      document.getElementById('val-late').textContent = data.late_count;
+      document.getElementById('val-early').textContent = data.early_count;
+
+      // Reset active card styling
+      document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
+      document.getElementById(`card-${currentDrilldownCategory}`).classList.add('active');
+
+      renderDrilldownTable();
+    } catch(err) {
+      console.error(err);
+      document.getElementById('drilldownTableBody').innerHTML = 
+        `<tr><td colspan="8" style="text-align:center; color:var(--rust); padding:30px;">Error connecting to the backend server.</td></tr>`;
+    }
+  }
+
+  function drilldown(category) {
+    currentDrilldownCategory = category;
+    document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
+    document.getElementById(`card-${category}`).classList.add('active');
+    renderDrilldownTable();
+  }
+
+  function renderDrilldownTable() {
+    const categoryNames = {
+      total: "Total workforce list",
+      present: "Present employees today",
+      absent: "Absent employees today",
+      late: "Late arrivals today",
+      early: "Early departures today"
+    };
+
+    document.getElementById('drilldown-title').innerHTML = `${categoryNames[currentDrilldownCategory]} <span class="badge-count">${dashboardData[currentDrilldownCategory].length}</span>`;
+    document.getElementById('drilldown-desc').textContent = `Showing detailed daily log columns for categorized employees.`;
+
+    const body = document.getElementById('drilldownTableBody');
+    body.innerHTML = "";
+
+    const list = dashboardData[currentDrilldownCategory];
+    if (list.length === 0) {
+      body.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">No employees in this list.</td></tr>`;
+      return;
+    }
+
+    list.forEach(emp => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <div style="font-weight:600;">${emp.name}</div>
+          <div style="font-size:11px; color:var(--muted); font-family:'IBM Plex Mono', monospace;">EMP${String(emp.employee_id).padStart(3,'0')}</div>
+        </td>
+        <td>${emp.role || '—'}</td>
+        <td class="time-text">${emp.time_in ? formatTime(emp.time_in) : '—'}</td>
+        <td class="time-text">${emp.lunch_out ? formatTime(emp.lunch_out) : '—'}</td>
+        <td class="time-text">${emp.lunch_in ? formatTime(emp.lunch_in) : '—'}</td>
+        <td class="time-text">${emp.time_out ? formatTime(emp.time_out) : '—'}</td>
+        <td>${formatStatus(emp.status)}</td>
+        <td>${formatOvertime(emp.overtime)}</td>
+        <td class="time-text">${emp.key_tag_id ? emp.key_tag_id : '—'}</td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  // ============ TAB 2: ATTENDANCE HISTORY ============
+  async function loadHistory() {
+    const search = document.getElementById('histSearch').value;
+    const start = document.getElementById('histStart').value;
+    const end = document.getElementById('histEnd').value;
+
+    let url = `${API_BASE}/api/admin/attendance-history?admin_name=${encodeURIComponent(currentAdminName)}`;
+    if (start) url += `&start_date=${start}`;
+    if (end) url += `&end_date=${end}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      
+      const body = document.getElementById('historyTableBody');
+      body.innerHTML = "";
+
+      if (data.length === 0) {
+        body.innerHTML = `<tr><td colspan="15" style="text-align:center; color:var(--muted); padding:30px;">No matching records found.</td></tr>`;
+        return;
+      }
+
+      data.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:600; font-family:'IBM Plex Mono', monospace;">${r.date}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">EMP${String(r.employee_id).padStart(3,'0')}</td>
+          <td style="font-weight:500;">${r.name}</td>
+          <td>${r.role || '—'}</td>
+          <td>${formatTime(r.time_in)}</td>
+          <td>${formatTime(r.lunch_out)}</td>
+          <td>${formatTime(r.lunch_in)}</td>
+          <td>${formatTime(r.time_out)}</td>
+          <td>${formatStatus(r.status)}</td>
+          <td style="font-weight:600; font-family:'IBM Plex Mono', monospace;">${r.total_working_hours_str || '—'}</td>
+          <td>${formatOvertime(r.overtime)}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${r.office_start_used || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${r.late_grace_used || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${r.office_end_used || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${r.early_grace_used || '—'}</td>
+        `;
+        body.appendChild(tr);
+      });
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  // Fetches the file ourselves instead of window.open()-ing the URL, so we
+  // can hand the bytes to the browser's native "Save As" picker (Chrome/Edge)
+  // and let the admin choose where it goes. Falls back to a normal
+  // click-to-download (goes to the browser's default Downloads folder) on
+  // browsers that don't support the picker (Firefox, Safari).
+  async function downloadFile(url, suggestedName, mimeType, pickerLabel, pickerExt) {
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (err) {
+      alert("Could not reach the server to export.");
+      return;
+    }
+    if (!res.ok) {
+      let msg = "Export failed.";
+      try { const err = await res.json(); if (err.detail) msg = err.detail; } catch (e) {}
+      alert(msg);
+      return;
+    }
+    const blob = await res.blob();
+
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName,
+          types: [{ description: pickerLabel, accept: { [mimeType]: [pickerExt] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      } catch (err) {
+        if (err.name === "AbortError") return; // admin cancelled the dialog
+        console.error(err);
+        alert("Could not save the file.");
+      }
+    } else {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = suggestedName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    }
+  }
+
+  function exportHistory(fileType) {
+    const search = document.getElementById('histSearch').value;
+    const start = document.getElementById('histStart').value;
+    const end = document.getElementById('histEnd').value;
+    
+    let url = `${API_BASE}/api/admin/export/${fileType}?type=history&admin_name=${encodeURIComponent(currentAdminName)}`;
+    if (start) url += `&start_date=${start}`;
+    if (end) url += `&end_date=${end}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (fileType === 'excel') {
+      downloadFile(url, `attendance_history_${today}.xlsx`,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Excel Workbook', ['.xlsx']);
+    } else {
+      downloadFile(url, `attendance_history_${today}.pdf`, 'application/pdf', 'PDF Document', ['.pdf']);
+    }
+  }
+
+  // ============ TAB 3: MONTHLY REPORTS ============
+  async function loadMonthlyReports() {
+    const search = document.getElementById('reportSearch').value;
+    const month = document.getElementById('reportMonth').value;
+    const year = document.getElementById('reportYear').value;
+
+    let url = `${API_BASE}/api/admin/monthly-reports?year=${year}&month=${month}&admin_name=${encodeURIComponent(currentAdminName)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      
+      const body = document.getElementById('reportsTableBody');
+      body.innerHTML = "";
+
+      if (data.length === 0) {
+        body.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">No records available.</td></tr>`;
+        return;
+      }
+
+      data.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-family:'IBM Plex Mono', monospace;">EMP${String(r.employee_id).padStart(3,'0')}</td>
+          <td style="font-weight:600;">${r.name}</td>
+          <td>${r.role || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${r.month_name} ${r.year}</td>
+          <td style="font-weight:600; color:var(--sage);">${r.days_present} days</td>
+          <td style="color:${r.late_days > 0 ? 'var(--brass)' : 'var(--muted)'};">${r.late_days} day(s)</td>
+          <td style="color:${r.early_days > 0 ? 'var(--rust)' : 'var(--muted)'};">${r.early_days} day(s)</td>
+          <td style="color:${r.absences > 0 ? 'var(--rust)' : 'var(--muted)'}; font-weight:600;">${r.absences} absences</td>
+          <td style="font-weight:600; color:var(--navy);">${r.overtime_hours_str}</td>
+        `;
+        body.appendChild(tr);
+      });
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  function exportMonthly(fileType) {
+    const search = document.getElementById('reportSearch').value;
+    const month = document.getElementById('reportMonth').value;
+    const year = document.getElementById('reportYear').value;
+    
+    let url = `${API_BASE}/api/admin/export/${fileType}?type=monthly&year=${year}&month=${month}&admin_name=${encodeURIComponent(currentAdminName)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    if (fileType === 'excel') {
+      downloadFile(url, `monthly_report_${year}_${month}.xlsx`,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Excel Workbook', ['.xlsx']);
+    } else {
+      downloadFile(url, `monthly_report_${year}_${month}.pdf`, 'application/pdf', 'PDF Document', ['.pdf']);
+    }
+  }
+
+  // ============ TAB 4: POLICY CONFIGURATION ============
+
+  // Same logic as the backend's compute_expected_hours: just the raw
+  // scheduled shift length between start and end, live as the admin types
+  // — before they even hit Save, so they can see what they're about to set.
+  function computeHoursDisplay(startVal, endVal) {
+    if (!startVal || !endVal) return '—';
+    const [sh, sm] = startVal.split(':').map(Number);
+    const [eh, em] = endVal.split(':').map(Number);
+    let diffMin = (eh * 60 + em) - (sh * 60 + sm);
+    if (diffMin <= 0) diffMin += 24 * 60; // shift crosses midnight
+    const h = Math.floor(diffMin / 60), m = diffMin % 60;
+    return `${h}h ${m}m`;
+  }
+
+  function updateGlobalTotalHours() {
+    document.getElementById('gTotalHoursDisplay').value =
+      computeHoursDisplay(document.getElementById('gOfficeStart').value, document.getElementById('gOfficeEnd').value);
+  }
+
+  function updateEmployeeTotalHours() {
+    document.getElementById('eTotalHoursDisplay').value =
+      computeHoursDisplay(document.getElementById('eOfficeStart').value, document.getElementById('eOfficeEnd').value);
+  }
+
+  async function loadSettingsTab() {
+    await loadGlobalPolicy();
+    await loadShiftsForOverride();
+    await loadEmployeesDropdown();
+    await loadPolicyOverview();
+  }
+
+  async function loadShiftsForOverride() {
+    try {
+      const res = await fetch(`${API_BASE}/api/shifts`);
+      if (res.ok) {
+        const shifts = await res.json();
+        const select = document.getElementById('employeeShiftSelect');
+        select.innerHTML = '<option value="">-- No Shift / Default Policy --</option>';
+        shifts.forEach(shift => {
+          const opt = document.createElement('option');
+          opt.value = shift.shift_id;
+          opt.textContent = `${shift.title} (${shift.short_name})`;
+          select.appendChild(opt);
+        });
+      }
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  async function loadPolicyOverview() {
+    const body = document.getElementById('policyOverviewTableBody');
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/employee-policies?admin_name=${encodeURIComponent(currentAdminName)}`);
+      const list = await res.json();
+
+      body.innerHTML = "";
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">No employees found.</td></tr>`;
+        return;
+      }
+
+      list.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:500;">${p.name}</td>
+          <td>${p.role || '—'}</td>
+          <td><span class="status-tag present" style="background:var(--sage-light); color:var(--sage);">${p.shift_title || 'None'}</span></td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${p.office_start || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${p.late_grace || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${p.office_end || '—'}</td>
+          <td style="font-family:'IBM Plex Mono', monospace;">${p.early_grace || '—'}</td>
+          <td style="font-weight:600;">${p.expected_hours_str || '—'}</td>
+          <td>${p.is_override ? '<span style="color:var(--brass); font-weight:600;">Custom</span>' : '<span style="color:var(--muted);">Global</span>'}</td>
+        `;
+        body.appendChild(tr);
+      });
+    } catch(err) {
+      console.error(err);
+      body.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted); padding:30px;">Error loading policy overview.</td></tr>`;
+    }
+  }
+
+  async function loadGlobalPolicy() {
+    try {
+      const res = await fetch(`${API_BASE}/api/policy/global?admin_name=${encodeURIComponent(currentAdminName)}`);
+      const p = await res.json();
+      
+      document.getElementById('gOfficeStart').value = p.office_start;
+      document.getElementById('gLateGrace').value = p.late_grace;
+      document.getElementById('gLunchOut').value = p.lunch_out;
+      document.getElementById('gLunchIn').value = p.lunch_in;
+      document.getElementById('gOfficeEnd').value = p.office_end;
+      document.getElementById('gEarlyGrace').value = p.early_grace;
+      document.getElementById('gOvertimeThreshold').value = p.overtime_threshold;
+      document.getElementById('gMaxOvertimeHrs').value = Math.floor(p.max_overtime / 60);
+      document.getElementById('gMaxOvertimeMins').value = p.max_overtime % 60;
+      updateGlobalTotalHours();
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  async function saveGlobalPolicy(e) {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    const fd = new FormData();
+    fd.append('office_start', document.getElementById('gOfficeStart').value);
+    fd.append('late_grace', document.getElementById('gLateGrace').value);
+    fd.append('lunch_out', document.getElementById('gLunchOut').value);
+    fd.append('lunch_in', document.getElementById('gLunchIn').value);
+    fd.append('office_end', document.getElementById('gOfficeEnd').value);
+    fd.append('early_grace', document.getElementById('gEarlyGrace').value);
+    fd.append('overtime_threshold', document.getElementById('gOvertimeThreshold').value);
+    const gHrs = parseInt(document.getElementById('gMaxOvertimeHrs').value) || 0;
+    const gMins = parseInt(document.getElementById('gMaxOvertimeMins').value) || 0;
+    fd.append('max_overtime', gHrs * 60 + gMins);
+    fd.append('admin_name', currentAdminName);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/policy/global`, {
+        method: 'POST',
+        body: fd
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert("Global policy updated successfully!");
+        loadPolicyOverview();
+      } else {
+        alert(`Failed to save policy: ${data.detail}`);
+      }
+    } catch(err) {
+      alert("Error saving global policy.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Global Policy";
+    }
+  }
+
+  async function loadEmployeesDropdown() {
+    try {
+      const res = await fetch(`${API_BASE}/api/employees?include_inactive=false&admin_name=${encodeURIComponent(currentAdminName)}`);
+      const list = await res.json();
+      
+      const select = document.getElementById('policyEmployeeSelect');
+      select.innerHTML = '<option value="">-- Select an employee --</option>';
+      
+      list.forEach(emp => {
+        if (emp.name.toLowerCase() === 'admin') return;
+        const opt = document.createElement('option');
+        opt.value = emp.employee_id;
+        opt.textContent = `${emp.name} (EMP${String(emp.employee_id).padStart(3,'0')} - ${emp.role})`;
+        select.appendChild(opt);
+      });
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  async function loadEmployeePolicy() {
+    const empId = document.getElementById('policyEmployeeSelect').value;
+    const form = document.getElementById('employeePolicyForm');
+    
+    if (!empId) {
+      form.style.display = "none";
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/policy/employee/${empId}?admin_name=${encodeURIComponent(currentAdminName)}`);
+      const p = await res.json();
+      
+      form.style.display = "block";
+      document.getElementById('overrideCheckbox').checked = p.is_override;
+      document.getElementById('employeeShiftSelect').value = p.shift_id || "";
+      
+      document.getElementById('eOfficeStart').value = p.raw_office_start || p.office_start || "09:00";
+      document.getElementById('eLateGrace').value = p.raw_late_grace || p.late_grace || "09:15";
+      document.getElementById('eLunchOut').value = p.raw_lunch_out || p.lunch_out || "13:00";
+      document.getElementById('eLunchIn').value = p.raw_lunch_in || p.lunch_in || "13:30";
+      document.getElementById('eOfficeEnd').value = p.raw_office_end || p.office_end || "17:00";
+      document.getElementById('eEarlyGrace').value = p.raw_early_grace || p.early_grace || "16:45";
+      document.getElementById('eOvertimeThreshold').value = p.raw_overtime_threshold !== null ? p.raw_overtime_threshold : p.overtime_threshold;
+      const eMO = p.raw_max_overtime !== null ? p.raw_max_overtime : p.max_overtime;
+      document.getElementById('eMaxOvertimeHrs').value = Math.floor(eMO / 60);
+      document.getElementById('eMaxOvertimeMins').value = eMO % 60;
+      updateEmployeeTotalHours();
+
+      toggleOverrideFormFields();
+    } catch(err) {
+      alert("Error loading employee override settings.");
+    }
+  }
+
+  function toggleOverrideFormFields() {
+    const isOverrideChecked = document.getElementById('overrideCheckbox').checked;
+    const fieldsPanel = document.getElementById('overrideFormFields');
+    
+    if (isOverrideChecked) {
+      fieldsPanel.style.opacity = "1";
+      fieldsPanel.style.pointerEvents = "all";
+      Array.from(fieldsPanel.querySelectorAll('input')).forEach(inp => {
+        if (inp.id !== 'eOfficeStart' && inp.id !== 'eOfficeEnd') inp.required = true;
+      });
+    } else {
+      fieldsPanel.style.opacity = "0.5";
+      fieldsPanel.style.pointerEvents = "none";
+      Array.from(fieldsPanel.querySelectorAll('input')).forEach(inp => inp.required = false);
+    }
+  }
+
+  async function saveEmployeePolicy(e) {
+    e.preventDefault();
+    const empId = document.getElementById('policyEmployeeSelect').value;
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    const fd = new FormData();
+    const isOverride = document.getElementById('overrideCheckbox').checked;
+    fd.append('use_override', isOverride);
+    fd.append('shift_id', document.getElementById('employeeShiftSelect').value);
+    
+    if (isOverride) {
+      fd.append('office_start', document.getElementById('eOfficeStart').value);
+      fd.append('late_grace', document.getElementById('eLateGrace').value);
+      fd.append('lunch_out', document.getElementById('eLunchOut').value);
+      fd.append('lunch_in', document.getElementById('eLunchIn').value);
+      fd.append('office_end', document.getElementById('eOfficeEnd').value);
+      fd.append('early_grace', document.getElementById('eEarlyGrace').value);
+      fd.append('overtime_threshold', document.getElementById('eOvertimeThreshold').value);
+      const eHrs = parseInt(document.getElementById('eMaxOvertimeHrs').value) || 0;
+      const eMins = parseInt(document.getElementById('eMaxOvertimeMins').value) || 0;
+      fd.append('max_overtime', eHrs * 60 + eMins);
+    } else {
+      // Pass defaults for the hidden start/end so backend validator is happy
+      fd.append('office_start', '09:00');
+      fd.append('office_end', '17:00');
+    }
+    fd.append('admin_name', currentAdminName);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/policy/employee/${empId}`, {
+        method: 'POST',
+        body: fd
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert("Employee settings updated successfully!");
+        loadEmployeePolicy();
+        loadPolicyOverview();
+      } else {
+        alert(`Failed to save employee settings: ${data.detail}`);
+      }
+    } catch(err) {
+      alert("Error saving employee settings.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Employee Policy";
+    }
+  }
+
+  // Shifts Tab Javascript
+  async function loadShiftsTab() {
+    try {
+      const includeInactive = document.getElementById('showInactiveShifts').checked;
+      const res = await fetch(`${API_BASE}/api/shifts?include_inactive=${includeInactive}`);
+      const body = document.getElementById('shiftsTableBody');
+      body.innerHTML = "";
+
+      if (!res.ok) {
+        body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--rust);">Error loading shifts.</td></tr>`;
+        return;
+      }
+
+      const shifts = await res.json();
+      if (shifts.length === 0) {
+        body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--muted);">No shifts configured yet.</td></tr>`;
+        return;
+      }
+
+      shifts.forEach(shift => {
+        const tr = document.createElement('tr');
+        if (!shift.is_active) tr.style.opacity = "0.55";
+
+        let calBadge;
+        if (!shift.has_calendar) {
+          calBadge = '<span class="status-tag violation">Not Configured</span>';
+        } else if (shift.is_calendar_active) {
+          calBadge = '<span class="status-tag present">Configured</span>';
+        } else {
+          calBadge = '<span class="status-tag" style="background:#eee; color:var(--muted);">Deactivated</span>';
+        }
+
+        const safeTitle = shift.title.replace(/'/g, "\\'");
+
+        tr.innerHTML = `
+          <td><strong>${shift.title}</strong></td>
+          <td><span style="font-family:monospace; font-weight:600;">${shift.short_name}</span></td>
+          <td style="color:var(--muted); font-size:13px; white-space:nowrap;">${shift.created_at || '—'}</td>
+          <td>${calBadge}</td>
+          <td>
+            <button class="row-action" style="background:none; border:none; padding:0; text-decoration:underline;" ${!shift.has_calendar ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''} onclick="openViewCalendarModal(${shift.shift_id}, '${safeTitle}')">👁 View</button>
+          </td>
+          <td>
+            <button class="row-action" style="background:none; border:none; padding:0; text-decoration:underline;" onclick="openCalendarModal(${shift.shift_id}, ${shift.is_general}, '${safeTitle}')">📅 Configure</button>
+          </td>
+          <td>
+            <button class="row-action" style="background:none; border:none; padding:0; color:${shift.is_active ? 'var(--rust)' : 'var(--sage)'}; text-decoration:underline;" onclick="confirmShiftStatus(${shift.shift_id}, ${!shift.is_active}, '${safeTitle}')">${shift.is_active ? 'Deactivate' : 'Activate'}</button>
+          </td>
+          <td>
+            <button class="row-action" style="background:none; border:none; padding:0; color:${shift.is_calendar_active ? 'var(--rust)' : 'var(--sage)'}; text-decoration:underline;" ${!shift.has_calendar ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''} onclick="confirmCalendarStatus(${shift.shift_id}, ${!shift.is_calendar_active}, '${safeTitle}')">${shift.is_calendar_active ? 'Deactivate' : 'Activate'}</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    } catch(err) {
+      console.error(err);
+    }
+  }
+
+  function confirmShiftStatus(shiftId, newStatus, title) {
+    document.getElementById('confirmModalText').textContent = newStatus
+      ? `Activate "${title}"? It will reappear in the dashboard and the employee shift dropdown.`
+      : `Deactivate "${title}"? It will be hidden from the dashboard and the employee shift dropdown, but stays saved in the system.`;
+    document.getElementById('confirmDetails').innerHTML = "";
+    document.getElementById('confirmYesBtn').onclick = async () => {
+      closeModal('confirmModal');
+      try {
+        const fd = new FormData();
+        fd.append('is_active', newStatus);
+        const res = await fetch(`${API_BASE}/api/shifts/${shiftId}/status`, { method: 'PATCH', body: fd });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          loadShiftsTab();
+        } else {
+          alert("Failed to update shift status.");
+        }
+      } catch(err) {
+        alert("Error updating shift status.");
+      }
+    };
+    document.getElementById('confirmModal').style.display = "flex";
+  }
+
+  function confirmCalendarStatus(shiftId, newStatus, title) {
+    document.getElementById('confirmModalText').textContent = newStatus
+      ? `Activate the calendar for "${title}"?`
+      : `Deactivate the calendar for "${title}"? It'll stop being used on the dashboard, but stays saved in the system.`;
+    document.getElementById('confirmDetails').innerHTML = "";
+    document.getElementById('confirmYesBtn').onclick = async () => {
+      closeModal('confirmModal');
+      try {
+        const fd = new FormData();
+        fd.append('is_calendar_active', newStatus);
+        const res = await fetch(`${API_BASE}/api/shifts/${shiftId}/calendar-status`, { method: 'PATCH', body: fd });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          loadShiftsTab();
+        } else {
+          alert("Failed to update calendar status.");
+        }
+      } catch(err) {
+        alert("Error updating calendar status.");
+      }
+    };
+    document.getElementById('confirmModal').style.display = "flex";
+  }
+
+  async function handleShiftSubmit(e) {
+    e.preventDefault();
+    const title = document.getElementById('shiftTitle').value.trim();
+    const shortName = document.getElementById('shiftShortName').value.trim();
+    const isGeneral = document.getElementById('shiftIsGeneral').checked;
+    
+    const fd = new FormData();
+    fd.append('title', title);
+    fd.append('short_name', shortName);
+    fd.append('is_general', isGeneral);
+    
+    try {
+      const res = await fetch(`${API_BASE}/api/shifts`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        document.getElementById('addShiftForm').reset();
+        loadShiftsTab();
+        openCalendarModal(data.shift_id, isGeneral, title);
+      } else {
+        alert("Error saving shift: " + data.detail);
+      }
+    } catch(err) {
+      alert("Failed to save shift profile.");
+    }
+  }
+
+  async function openCalendarModal(shiftId, isGeneral, title) {
+    // Pull the last-saved config for this shift (if any) so the modal
+    // reopens showing exactly what was saved last time, instead of
+    // always resetting to blank defaults.
+    let saved = null;
+    try {
+      const res = await fetch(`${API_BASE}/api/shifts/${shiftId}/calendar-config`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.has_config) saved = data;
+      }
+    } catch (err) {
+      console.error("Could not load saved calendar config:", err);
+    }
+
+    if (isGeneral) {
+      document.getElementById('gModalShiftId').value = shiftId;
+      document.getElementById('gModalShiftTitle').value = title;
+      document.getElementById('gModalYear').value = saved ? saved.year : new Date().getFullYear();
+      document.getElementById('gModalStart').value = saved ? saved.start_time : "09:00";
+      document.getElementById('gModalEnd').value = saved ? saved.end_time : "17:00";
+      document.getElementById('gModalOvernight').checked = saved ? !!saved.over_the_night : false;
+      const savedOffDays = saved ? new Set(saved.weekly_off_days) : new Set();
+      document.querySelectorAll('.g-off-day').forEach(cb => {
+        cb.checked = savedOffDays.has(parseInt(cb.value));
+      });
+      calcModalHours('g');
+      document.getElementById('generalShiftModal').style.display = "flex";
+    } else {
+      document.getElementById('rModalShiftId').value = shiftId;
+      document.getElementById('rModalShiftTitle').value = title;
+      document.getElementById('rModalYear').value = saved ? saved.year : new Date().getFullYear();
+      document.getElementById('rModalStart').value = saved ? saved.start_time : "08:00";
+      document.getElementById('rModalEnd').value = saved ? saved.end_time : "16:00";
+      document.getElementById('rModalOvernight').checked = saved ? !!saved.over_the_night : false;
+
+      const savedSeq = saved && saved.is_holiday_seq && saved.is_holiday_seq.length === 8 ? saved.is_holiday_seq : null;
+      document.querySelectorAll('.r-off-seq').forEach((cb, idx) => {
+        cb.checked = savedSeq ? !!savedSeq[idx] : false;
+      });
+
+      document.getElementById('rJan1SeqNum').value = saved ? String(saved.jan1_seq_num || 1) : "1";
+      document.getElementById('rCustomDate').value = saved ? (saved.custom_start_date || "") : "";
+      document.getElementById('rCustomSeqNum').value = saved ? String(saved.custom_start_seq_num || 1) : "1";
+
+      if (saved && saved.start_from_date) {
+        document.getElementById('rStartDateOpt').checked = true;
+        document.getElementById('rStartJan1').checked = false;
+      } else {
+        document.getElementById('rStartJan1').checked = true;
+        document.getElementById('rStartDateOpt').checked = false;
+      }
+      toggleRotatingStartOpts();
+      calcModalHours('r');
+      document.getElementById('rotatingShiftModal').style.display = "flex";
+    }
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).style.display = "none";
+  }
+
+  function calcModalHours(prefix) {
+    const start = document.getElementById(prefix + 'ModalStart').value;
+    const end = document.getElementById(prefix + 'ModalEnd').value;
+    const display = document.getElementById(prefix + 'ModalTotalHours');
+    
+    if (start && end) {
+      display.value = computeHoursDisplay(start, end);
+      if (prefix === 'r') {
+        const cells = document.querySelectorAll('.r-timing-cell');
+        cells.forEach(c => {
+          c.textContent = `${start} - ${end}`;
+        });
+      }
+    } else {
+      display.value = '—';
+    }
+  }
+
+  function toggleRotatingStartOpts(source) {
+    const jan1Cb = document.getElementById('rStartJan1');
+    const dateCb = document.getElementById('rStartDateOpt');
+
+    // Only force the OTHER checkbox off when we know which one the user
+    // just clicked. Without this, since rStartJan1 defaults to checked,
+    // clicking "start from given date" used to get silently reverted
+    // because the Jan1 branch ran first and still saw itself checked.
+    if (source === 'jan1' && jan1Cb.checked) {
+      dateCb.checked = false;
+    } else if (source === 'date' && dateCb.checked) {
+      jan1Cb.checked = false;
+    }
+
+    document.getElementById('rJan1Opts').style.display = jan1Cb.checked ? 'block' : 'none';
+    document.getElementById('rDateOpts').style.display = dateCb.checked ? 'block' : 'none';
+  }
+
+  function generateGeneralCalendarSubmit(e) {
+    e.preventDefault();
+    const shiftId = document.getElementById('gModalShiftId').value;
+    const shiftTitle = document.getElementById('gModalShiftTitle').value;
+    const year = document.getElementById('gModalYear').value;
+    const start = document.getElementById('gModalStart').value;
+    const end = document.getElementById('gModalEnd').value;
+    const overnight = document.getElementById('gModalOvernight').checked;
+    
+    const weeklyOff = [];
+    document.querySelectorAll('.g-off-day:checked').forEach(cb => {
+      weeklyOff.push(parseInt(cb.value));
+    });
+    
+    const hours = computeHoursDisplay(start, end);
+    
+    const confirmDetails = document.getElementById('confirmDetails');
+    confirmDetails.innerHTML = `
+      <div><strong>Year:</strong> ${year}</div>
+      <div><strong>Shift:</strong> ${shiftTitle}</div>
+      <div><strong>Start Time:</strong> ${start}</div>
+      <div><strong>End Time:</strong> ${end}</div>
+      <div><strong>Total Working Hours:</strong> ${hours}</div>
+      <div><strong>Over Night:</strong> ${overnight ? "Yes" : "No"}</div>
+    `;
+    
+    document.getElementById('confirmModalText').textContent = "Are you sure you want to continue to generate calendar for?";
+    
+    document.getElementById('confirmYesBtn').onclick = async () => {
+      closeModal('confirmModal');
+      const fd = new FormData();
+      fd.append('shift_id', shiftId);
+      fd.append('year', year);
+      fd.append('start_time', start);
+      fd.append('end_time', end);
+      fd.append('over_the_night', overnight);
+      fd.append('is_general', true);
+      fd.append('weekly_off_days', JSON.stringify(weeklyOff));
+      
+      await generateCalendarApiCall(fd, 'generalShiftModal');
+    };
+    
+    document.getElementById('confirmModal').style.display = "flex";
+  }
+
+  function generateRotatingCalendarSubmit(e) {
+    e.preventDefault();
+    const shiftId = document.getElementById('rModalShiftId').value;
+    const shiftTitle = document.getElementById('rModalShiftTitle').value;
+    const year = document.getElementById('rModalYear').value;
+    const start = document.getElementById('rModalStart').value;
+    const end = document.getElementById('rModalEnd').value;
+    const overnight = document.getElementById('rModalOvernight').checked;
+    
+    const holidaySeq = [];
+    document.querySelectorAll('.r-off-seq').forEach((cb, idx) => {
+      holidaySeq.push(cb.checked);
+    });
+    
+    const jan1Checked = document.getElementById('rStartJan1').checked;
+    const jan1Seq = document.getElementById('rJan1SeqNum').value;
+    const dateChecked = document.getElementById('rStartDateOpt').checked;
+    const customDate = document.getElementById('rCustomDate').value;
+    const customSeq = document.getElementById('rCustomSeqNum').value;
+
+    if (dateChecked && (!customDate || !customSeq)) {
+      alert("Please select both a start date and a Sr# to start the sequence from.");
+      return;
+    }
+
+    const hours = computeHoursDisplay(start, end);
+    
+    const confirmDetails = document.getElementById('confirmDetails');
+    confirmDetails.innerHTML = `
+      <div><strong>Year:</strong> ${year}</div>
+      <div><strong>Shift:</strong> ${shiftTitle}</div>
+      <div><strong>Start Time:</strong> ${start}</div>
+      <div><strong>End Time:</strong> ${end}</div>
+      <div><strong>Total Working Hours:</strong> ${hours}</div>
+      <div><strong>Over Night:</strong> ${overnight ? "Yes" : "No"}</div>
+    `;
+    
+    document.getElementById('confirmModalText').textContent = "Are you sure you want to continue to generate calendar for?";
+    
+    document.getElementById('confirmYesBtn').onclick = async () => {
+      closeModal('confirmModal');
+      const fd = new FormData();
+      fd.append('shift_id', shiftId);
+      fd.append('year', year);
+      fd.append('start_time', start);
+      fd.append('end_time', end);
+      fd.append('over_the_night', overnight);
+      fd.append('is_general', false);
+      fd.append('is_holiday_seq', JSON.stringify(holidaySeq));
+      fd.append('start_from_jan1', jan1Checked);
+      fd.append('jan1_seq_num', jan1Seq);
+      fd.append('start_from_date', dateChecked);
+      fd.append('custom_start_date', customDate);
+      fd.append('custom_start_seq_num', customSeq);
+      
+      await generateCalendarApiCall(fd, 'rotatingShiftModal');
+    };
+    
+    document.getElementById('confirmModal').style.display = "flex";
+  }
+
+  async function generateCalendarApiCall(formData, modalId) {
+    try {
+      const res = await fetch(`${API_BASE}/api/shifts/generate-calendar`, {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        alert(data.message);
+        closeModal(modalId);
+      } else {
+        alert("Failed to generate calendar: " + (data.detail || data.message));
+      }
+    } catch(err) {
+      alert("Error generating calendar.");
+    }
+  }
+
+  function adminSignOut() {
+    if (!confirm("Sign out of the admin dashboard?")) return;
+    sessionStorage.removeItem('adminIdentity');
+    window.location.href = "login.html";
+  }
+
+  loadOverviewStats();
+</script>
+
+  <!-- MODAL: General Shift Calendar -->
+  <div id="generalShiftModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Work Calendar - For General Shift</h3>
+        <button class="modal-close" onclick="closeModal('generalShiftModal')">×</button>
+      </div>
+      <form onsubmit="generateGeneralCalendarSubmit(event)">
+        <input type="hidden" id="gModalShiftId">
+        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 15px;">
+          <div class="form-group">
+            <label>Year</label>
+            <input type="number" id="gModalYear" value="2026" required style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+          </div>
+          <div class="form-group">
+            <label>Shift Name</label>
+            <input type="text" id="gModalShiftTitle" readonly disabled style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; background:#f7f3ea;">
+          </div>
+        </div>
+        
+        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 15px; align-items: center;">
+          <div class="form-group">
+            <label>Office Start Time (24 hr format)</label>
+            <input type="time" id="gModalStart" required oninput="calcModalHours('g')" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+          </div>
+          <div class="form-group">
+            <label>Office End Time (24 hr format)</label>
+            <input type="time" id="gModalEnd" required oninput="calcModalHours('g')" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+          </div>
+        </div>
+        
+        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 15px; align-items: center;">
+          <div class="form-group">
+            <label>Total Working Hours</label>
+            <input type="text" id="gModalTotalHours" readonly disabled style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; font-weight:700; font-family:'IBM Plex Mono', monospace; text-align:center; background:#f7f3ea;" value="—">
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px; padding-top:20px;">
+            <input type="checkbox" id="gModalOvernight" style="width:18px; height:18px;">
+            <label for="gModalOvernight" style="margin:0;">Over the night?</label>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; margin-bottom: 20px;">
+          <label style="display:block; font-weight:600; margin-bottom:8px;">Weekly Off Days (default)</label>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; background:#faf8f5; padding:15px; border-radius:10px; border:1px solid var(--hairline);">
+            <div><input type="checkbox" class="g-off-day" value="0" id="gMon"> <label for="gMon">Monday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="1" id="gTue"> <label for="gTue">Tuesday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="2" id="gWed"> <label for="gWed">Wednesday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="3" id="gThu"> <label for="gThu">Thursday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="4" id="gFri"> <label for="gFri">Friday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="5" id="gSat"> <label for="gSat">Saturday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="6" id="gSun"> <label for="gSun">Sunday</label></div>
+            <div><input type="checkbox" class="g-off-day" value="7" id="gOth"> <label for="gOth">Other</label></div>
+          </div>
+        </div>
+        
+        <div style="margin-top: 24px; text-align: right;">
+          <button type="button" class="btn-export" onclick="closeModal('generalShiftModal')" style="margin-right:8px;">Cancel</button>
+          <button type="submit" class="btn-submit-policy">Save / Generate Calendar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Rotating Shift Calendar -->
+  <div id="rotatingShiftModal" class="modal-overlay">
+    <div class="modal-card" style="width: 700px;">
+      <div class="modal-header">
+        <h3>Work Calendar - For Other Shifts (with a repetitive sequence)</h3>
+        <button class="modal-close" onclick="closeModal('rotatingShiftModal')">×</button>
+      </div>
+      <form onsubmit="generateRotatingCalendarSubmit(event)">
+        <input type="hidden" id="rModalShiftId">
+        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 15px;">
+          <div class="form-group">
+            <label>Year</label>
+            <input type="number" id="rModalYear" value="2026" required style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+          </div>
+          <div class="form-group">
+            <label>Shift Name</label>
+            <input type="text" id="rModalShiftTitle" readonly disabled style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; background:#f7f3ea;">
+          </div>
+        </div>
+        
+        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 15px; align-items: center;">
+          <div class="form-group">
+            <label>Office Start Time (24 hr format)</label>
+            <input type="time" id="rModalStart" required oninput="calcModalHours('r')" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+          </div>
+          <div class="form-group">
+            <label>Office End Time (24 hr format)</label>
+            <input type="time" id="rModalEnd" required oninput="calcModalHours('r')" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px;">
+          </div>
+        </div>
+        
+        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 15px; align-items: center;">
+          <div class="form-group">
+            <label>Total Working Hours</label>
+            <input type="text" id="rModalTotalHours" readonly disabled style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; font-weight:700; font-family:'IBM Plex Mono', monospace; text-align:center; background:#f7f3ea;" value="—">
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px; padding-top:20px;">
+            <input type="checkbox" id="rModalOvernight" style="width:18px; height:18px;">
+            <label for="rModalOvernight" style="margin:0;">Over the night?</label>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; margin-bottom: 20px;">
+          <label style="display:block; font-weight:600; margin-bottom:8px;">Define Duty Sequence (Repetitive Sequence)</label>
+          <div class="table-wrap">
+            <table style="width:100%; font-size: 13px;">
+              <thead>
+                <tr>
+                  <th style="padding: 8px;">S#</th>
+                  <th style="padding: 8px;">Select Timing</th>
+                  <th style="padding: 8px; text-align: center;">Holiday?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding: 8px;">1</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="0"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">2</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="1"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">3</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="2"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">4</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="3"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">5</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="4"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">6</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="5"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">7</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="6"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px;">8</td>
+                  <td style="padding: 8px;" class="r-timing-cell">Default Shift Time</td>
+                  <td style="padding: 8px; text-align: center;"><input type="checkbox" class="r-off-seq" value="7"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-top: 15px; padding: 15px; background: #faf8f5; border-radius: 10px; border: 1px solid var(--hairline);">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+            <input type="checkbox" id="rStartJan1" checked onchange="toggleRotatingStartOpts('jan1')">
+            <label for="rStartJan1" style="margin:0; font-weight:600; cursor:pointer;">Start shift sequence from 1st Jan?</label>
+          </div>
+          <div id="rJan1Opts" style="margin-left: 26px; margin-bottom: 15px;">
+            <label style="font-size:12.5px;">Select S# of the sequence for January 1st</label>
+            <select id="rJan1SeqNum" style="padding:5px; border-radius:5px; border:1px solid var(--hairline);">
+              <option value="1">Sr# 1</option>
+              <option value="2">Sr# 2</option>
+              <option value="3">Sr# 3</option>
+              <option value="4">Sr# 4</option>
+              <option value="5">Sr# 5</option>
+              <option value="6">Sr# 6</option>
+              <option value="7">Sr# 7</option>
+              <option value="8">Sr# 8</option>
+            </select>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+            <input type="checkbox" id="rStartDateOpt" onchange="toggleRotatingStartOpts('date')">
+            <label for="rStartDateOpt" style="margin:0; font-weight:600; cursor:pointer;">Start shift sequence from given date?</label>
+          </div>
+          <div id="rDateOpts" style="margin-left: 26px; display: none;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+              <div>
+                <label style="font-size:12.5px; display:block;">Select Date</label>
+                <input type="date" id="rCustomDate" style="padding:5px; border-radius:5px; border:1px solid var(--hairline); width:100%;">
+              </div>
+              <div>
+                <label style="font-size:12.5px; display:block;">Select S# for the current date</label>
+                <select id="rCustomSeqNum" style="padding:5px; border-radius:5px; border:1px solid var(--hairline); width:100%;">
+                  <option value="1">Sr# 1</option>
+                  <option value="2">Sr# 2</option>
+                  <option value="3">Sr# 3</option>
+                  <option value="4">Sr# 4</option>
+                  <option value="5">Sr# 5</option>
+                  <option value="6">Sr# 6</option>
+                  <option value="7">Sr# 7</option>
+                  <option value="8">Sr# 8</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div style="margin-top: 24px; text-align: right;">
+          <button type="button" class="btn-export" onclick="closeModal('rotatingShiftModal')" style="margin-right:8px;">Cancel</button>
+          <button type="submit" class="btn-submit-policy">Save / Generate Calendar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmation -->
+  <div id="confirmModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-card" style="width: 400px; text-align: center;">
+      <div class="modal-header">
+        <h3>Confirmation</h3>
+      </div>
+      <p style="font-size: 14px; margin-bottom: 20px; line-height: 1.5;" id="confirmModalText">
+        Are you sure you want to continue to generate calendar for?
+      </p>
+      <div style="font-weight: 600; text-align: left; background: #faf8f5; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--hairline);" id="confirmDetails">
+      </div>
+      <div>
+        <button class="btn-export" style="margin-right: 10px;" onclick="closeModal('confirmModal')">No</button>
+        <button class="btn-submit-policy" id="confirmYesBtn">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: View Calendar (read-only) -->
+  <div id="viewCalendarModal" class="modal-overlay">
+    <div class="modal-card" style="width: 620px; max-width: 92vw;">
+      <div class="modal-header">
+        <h3 id="vcShiftTitle">View Calendar</h3>
+        <button class="modal-close" onclick="closeModal('viewCalendarModal')">×</button>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+        <button type="button" class="btn-export" onclick="vcChangeMonth(-1)">← Prev</button>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong id="vcMonthLabel" style="min-width:130px; text-align:center;">—</strong>
+          <select id="vcYearSelect" onchange="vcLoadCalendar()" style="padding:6px; border-radius:6px; border:1px solid var(--hairline);"></select>
+        </div>
+        <button type="button" class="btn-export" onclick="vcChangeMonth(1)">Next →</button>
+      </div>
+
+      <div id="vcInactiveNotice" style="display:none; background:#fdecea; color:var(--rust); padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:13px;">
+        This shift's calendar is currently deactivated — it isn't being used on the dashboard, but the data below is still saved.
+      </div>
+
+      <div style="display:flex; gap:16px; margin-bottom:10px; font-size:12.5px;">
+        <div style="display:flex; align-items:center; gap:6px;"><span style="width:14px; height:14px; background:#ffd6d6; display:inline-block; border-radius:3px;"></span> Rest Day</div>
+        <div style="display:flex; align-items:center; gap:6px;"><span style="width:14px; height:14px; background:#d6e8ff; display:inline-block; border-radius:3px;"></span> Working Day</div>
+      </div>
+
+      <div id="vcGrid" style="display:grid; grid-template-columns: repeat(7, 1fr); gap:6px;"></div>
+
+      <div style="margin-top:20px; text-align:right;">
+        <button type="button" class="btn-export" onclick="closeModal('viewCalendarModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let vcShiftId = null;
+    let vcYear = new Date().getFullYear();
+    let vcMonth = new Date().getMonth(); // 0-11
+    let vcCalendarData = null; // date string -> row
+
+    async function openViewCalendarModal(shiftId, title) {
+      vcShiftId = shiftId;
+      vcYear = new Date().getFullYear();
+      vcMonth = new Date().getMonth();
+      document.getElementById('vcShiftTitle').textContent = `View Calendar — ${title}`;
+
+      const yearSelect = document.getElementById('vcYearSelect');
+      yearSelect.innerHTML = "";
+      const currentYear = new Date().getFullYear();
+      for (let y = currentYear - 2; y <= currentYear + 2; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === vcYear) opt.selected = true;
+        yearSelect.appendChild(opt);
+      }
+
+      document.getElementById('viewCalendarModal').style.display = "flex";
+      await vcLoadCalendar();
+    }
+
+    async function vcLoadCalendar() {
+      vcYear = parseInt(document.getElementById('vcYearSelect').value);
+      const grid = document.getElementById('vcGrid');
+      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; color:var(--muted); padding:30px;">Loading…</div>`;
+
+      try {
+        const [shiftsRes, calRes] = await Promise.all([
+          fetch(`${API_BASE}/api/shifts?include_inactive=true`),
+          fetch(`${API_BASE}/api/shifts/${vcShiftId}/calendar?year=${vcYear}`)
+        ]);
+        const shifts = shiftsRes.ok ? await shiftsRes.json() : [];
+        const thisShift = shifts.find(s => s.shift_id === vcShiftId);
+        document.getElementById('vcInactiveNotice').style.display = (thisShift && !thisShift.is_calendar_active) ? 'block' : 'none';
+
+        const rows = calRes.ok ? await calRes.json() : [];
+        vcCalendarData = {};
+        rows.forEach(r => { vcCalendarData[r.date] = r; });
+
+        vcRenderMonth();
+      } catch (err) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; color:var(--rust); padding:30px;">Error loading calendar.</div>`;
+      }
+    }
+
+    function vcChangeMonth(delta) {
+      vcMonth += delta;
+      if (vcMonth > 11) { vcMonth = 0; vcYear++; document.getElementById('vcYearSelect').value = vcYear; }
+      if (vcMonth < 0) { vcMonth = 11; vcYear--; document.getElementById('vcYearSelect').value = vcYear; }
+      // Reload if we crossed into a year we don't have data for yet
+      vcLoadCalendar();
+    }
+
+    function vcRenderMonth() {
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById('vcMonthLabel').textContent = `${monthNames[vcMonth]} ${vcYear}`;
+
+      const grid = document.getElementById('vcGrid');
+      grid.innerHTML = "";
+
+      ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(d => {
+        const head = document.createElement('div');
+        head.style.cssText = "font-size:11px; font-weight:700; color:var(--muted); text-align:center; padding:4px 0;";
+        head.textContent = d;
+        grid.appendChild(head);
+      });
+
+      const firstOfMonth = new Date(vcYear, vcMonth, 1);
+      // JS getDay(): Sun=0..Sat=6 -> convert to Mon=0..Sun=6 to match grid columns
+      const leadingBlanks = (firstOfMonth.getDay() + 6) % 7;
+      const daysInMonth = new Date(vcYear, vcMonth + 1, 0).getDate();
+
+      for (let i = 0; i < leadingBlanks; i++) {
+        const blank = document.createElement('div');
+        grid.appendChild(blank);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${vcYear}-${String(vcMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dayData = vcCalendarData ? vcCalendarData[dateStr] : null;
+
+        const cell = document.createElement('div');
+        cell.style.cssText = "border-radius:8px; padding:6px 4px; min-height:56px; font-size:11px;";
+
+        if (!dayData) {
+          cell.style.background = "#f4f1ea";
+          cell.innerHTML = `<div style="font-weight:700;">${d}</div><div style="color:var(--muted); margin-top:4px;">—</div>`;
+        } else if (dayData.is_off) {
+          cell.style.background = "#ffd6d6";
+          cell.innerHTML = `<div style="font-weight:700;">${d}</div><div style="margin-top:4px; color:#7a2e2e;">Rest</div>`;
+        } else {
+          cell.style.background = "#d6e8ff";
+          const timeText = (dayData.start_time && dayData.end_time) ? `${dayData.start_time}–${dayData.end_time}` : "—";
+          cell.innerHTML = `<div style="font-weight:700;">${d}</div><div style="margin-top:4px; color:#2e4a7a;">${timeText}</div>`;
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+  </script>
+
+</body>
+</html>

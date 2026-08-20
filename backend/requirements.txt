@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+pyodbc
+face_recognition
+opencv-python
+numpy
+openpyxl
+reportlab

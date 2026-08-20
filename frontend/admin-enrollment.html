@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Enrollment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1D33;
+    --navy-soft:#16264A;
+    --navy-line:#233457;
+    --ivory:#F7F4EE;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C9A25A;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --rust:#B5573F;
+    --rust-light:#F3E1DC;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--ivory); color:var(--navy); font-family:'Inter', sans-serif; }
+  a{ text-decoration:none; color:inherit; }
+
+  .app{ display:grid; grid-template-columns:250px 1fr; min-height:100vh; }
+
+  /* ============ SIDEBAR (shared) ============ */
+  .sidebar{ background:var(--navy); color:var(--ivory); padding:28px 22px; display:flex; flex-direction:column; }
+  .brand{ font-family:'Fraunces', serif; font-size:19px; font-weight:500; display:flex; align-items:center; gap:9px; padding:6px 8px 30px 8px; }
+  .brand .dot{ width:7px;height:7px;border-radius:50%; background:var(--brass-bright); }
+  .nav-group-label{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(247,244,238,0.35); padding:0 8px; margin:18px 0 10px 0; }
+  .nav-item{ display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:9px; font-size:13.5px; font-weight:500; color:rgba(247,244,238,0.65); margin-bottom:2px; cursor:pointer; transition:background 0.15s ease, color 0.15s ease; }
+  .nav-item:hover{ background:rgba(247,244,238,0.06); color:var(--ivory); }
+  .nav-item.active{ background:var(--navy-soft); color:var(--ivory); box-shadow: inset 3px 0 0 var(--brass-bright); }
+  .nav-item .ic{ width:16px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--brass-bright); }
+  .sidebar-foot{ margin-top:auto; padding:14px 8px; border-top:1px solid var(--navy-line); font-size:12px; color:rgba(247,244,238,0.4); }
+
+  /* ============ MAIN ============ */
+  .main{ padding:36px 44px 60px 44px; max-width:1100px; }
+
+  .eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--sage); display:block; margin-bottom:8px; }
+  h1{ font-family:'Fraunces', serif; font-weight:400; font-size:30px; margin:0 0 6px 0; }
+  h1 em{ font-style:italic; color:var(--brass); font-weight:500; }
+  .sub{ font-size:13.5px; color:var(--muted); margin:0 0 30px 0; }
+
+  /* ---- step indicator ---- */
+  .steps{ display:flex; gap:0; margin-bottom:32px; }
+  .step{
+    display:flex; align-items:center; gap:10px; flex:1; position:relative;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted);
+  }
+  .step .num{
+    width:26px; height:26px; border-radius:50%; background:var(--card); border:1.5px solid var(--hairline);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:500; flex-shrink:0;
+    color:var(--muted); z-index:2;
+  }
+  .step.active .num{ background:var(--navy); border-color:var(--navy); color:var(--ivory); }
+  .step.done .num{ background:var(--sage); border-color:var(--sage); color:var(--ivory); }
+  .step.active{ color:var(--navy); font-weight:600; }
+  .step:not(:last-child)::after{
+    content:""; position:absolute; left:13px; top:26px; width:1.5px; height:0; background:var(--hairline);
+  }
+
+  /* ---- grid layout ---- */
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+
+  .card{ background:var(--card); border:1px solid var(--hairline); border-radius:16px; padding:28px; }
+  .card h3{ font-family:'Fraunces', serif; font-size:18px; font-weight:500; margin:0 0 20px 0; }
+
+  .field{ margin-bottom:18px; }
+  .field label{ display:block; font-size:12.5px; font-weight:500; color:var(--navy); margin-bottom:7px; }
+  .field input, .field select{
+    width:100%; padding:12px 14px; border:1px solid var(--hairline); border-radius:9px;
+    font-family:'Inter', sans-serif; font-size:14px; background:#fff; color:var(--navy); outline:none;
+    transition:border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .field input:focus, .field select:focus{ border-color:var(--brass); box-shadow:0 0 0 3px rgba(166,129,60,0.14); }
+  .field input::placeholder{ color:#B8B2A2; }
+
+  /* ---- webcam panel ---- */
+  .cam-frame{
+    position:relative;
+    width:100%;
+    aspect-ratio: 4/3;
+    background:var(--navy);
+    border-radius:12px;
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:18px;
+  }
+  .cam-frame video, .cam-frame canvas, .cam-frame img{
+    width:100%; height:100%; object-fit:cover;
+  }
+  .cam-frame canvas{ display:none; }
+  .cam-placeholder{
+    color:rgba(247,244,238,0.4); font-family:'IBM Plex Mono', monospace; font-size:12.5px; text-align:center; padding:20px;
+  }
+  .scan-frame{
+    position:absolute; inset:14%;
+    border:2px dashed rgba(201,162,90,0.5);
+    border-radius:16px;
+    pointer-events:none;
+  }
+  .cam-status{
+    position:absolute; top:12px; left:12px;
+    font-family:'IBM Plex Mono', monospace; font-size:11px;
+    background:rgba(15,29,51,0.7); color:var(--ivory);
+    padding:5px 11px; border-radius:20px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .cam-status .rec-dot{ width:6px; height:6px; border-radius:50%; background:var(--rust); animation:blink 1.4s infinite; }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  @media (prefers-reduced-motion: reduce){ .cam-status .rec-dot{ animation:none; } }
+
+  .cam-actions{ display:flex; gap:10px; }
+  .btn{
+    flex:1; padding:12px 0; border-radius:9px; font-family:'Inter', sans-serif; font-size:13.5px; font-weight:600;
+    cursor:pointer; border:none; transition:all 0.2s ease;
+  }
+  .btn-primary{ background:var(--navy); color:var(--ivory); }
+  .btn-primary:hover{ background:var(--navy-soft); }
+  .btn-secondary{ background:var(--ivory); color:var(--navy); border:1px solid var(--hairline); }
+  .btn-secondary:hover{ background:#EFEAE0; }
+  .btn:disabled{ opacity:0.45; cursor:not-allowed; }
+
+  .cam-hint{
+    font-size:12px; color:var(--muted); margin-top:12px; line-height:1.5;
+  }
+
+  .submit-row{ margin-top:26px; display:flex; justify-content:flex-end; }
+  .btn-submit{
+    background:var(--brass); color:#fff; border:none; padding:13px 26px; border-radius:9px;
+    font-family:'Inter', sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:background 0.2s ease;
+  }
+  .btn-submit:hover{ background:#8F6D31; }
+  .btn-submit:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .success-banner{
+    display:none; align-items:center; gap:10px;
+    background:var(--sage-light); color:var(--sage); border-radius:9px;
+    padding:12px 16px; font-size:13px; font-weight:500; margin-top:18px;
+  }
+  .success-banner.show{ display:flex; }
+
+  @media (max-width: 900px){
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ display:none; }
+    .main{ padding:24px; }
+    .grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span> Attendance System</div>
+    <div class="nav-group-label">Overview</div>
+    <a href="admin-dashboard.html" class="nav-item"><span class="ic">00</span> Dashboard</a>
+    <a href="admin-employees.html" class="nav-item"><span class="ic">01</span> All Employees</a>
+    <div class="nav-group-label">Records</div>
+    <a href="admin-detection-log.html" class="nav-item"><span class="ic">02</span> Attendance & Logs</a>
+    <a href="admin-analytics.html" class="nav-item"><span class="ic">03</span> Analytics</a>
+    <div class="nav-group-label">Manage</div>
+    <a href="admin-enrollment.html" class="nav-item active"><span class="ic">04</span> Enrollment</a>
+    <div class="sidebar-foot">Attendance System Admin · v1.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <span class="eyebrow">Manage</span>
+    <h1>Enroll a new <em>employee</em></h1>
+    <p class="sub">Add their details, then capture a reference face scan for camera recognition.</p>
+
+    <div class="steps">
+      <div class="step active" id="stepIndicator1"><span class="num">1</span> Employee details</div>
+      <div class="step" id="stepIndicator2"><span class="num">2</span> Face capture</div>
+      <div class="step" id="stepIndicator3"><span class="num">3</span> Confirm</div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: form -->
+      <div class="card">
+        <h3>Employee details</h3>
+        <div class="field">
+          <label>Full name</label>
+          <input type="text" id="empName" placeholder="e.g. Sana Malik">
+        </div>
+        <div class="field">
+          <label>Registration number <span style="font-weight:400; color:var(--muted);">(optional — leave blank to auto-assign)</span></label>
+          <input type="text" id="empReg" placeholder="e.g. EMP007 or 7">
+        </div>
+        <div class="field">
+          <label>Role</label>
+          <select id="empRole">
+            <option value="">Select a role</option>
+            <option>Internee</option>
+            <option>Developer</option>
+            <option>Designer</option>
+            <option>QA Engineer</option>
+            <option>HR Manager</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Assign Shift</label>
+          <select id="empShift">
+            <option value="">-- No Shift / Default Policy --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- RIGHT: webcam capture -->
+      <div class="card">
+        <h3>Face capture</h3>
+        <div class="cam-frame" id="camFrame">
+          <div class="cam-placeholder" id="camPlaceholder">Camera preview will appear here.<br>Click "Start camera" to begin.</div>
+          <video id="video" autoplay muted playsinline style="display:none;"></video>
+          <canvas id="canvas"></canvas>
+          <div class="scan-frame" id="scanFrame" style="display:none;"></div>
+          <div class="cam-status" id="camStatus" style="display:none;"><span class="rec-dot"></span> Live</div>
+        </div>
+
+        <div class="cam-actions">
+          <button class="btn btn-secondary" id="startCamBtn">Start camera</button>
+          <button class="btn btn-primary" id="captureBtn" disabled>Capture photo →</button>
+        </div>
+        <div class="cam-hint" id="camHint">Face the camera directly with even lighting. Only one person should be in frame.</div>
+
+        <div id="thumbStrip" style="display:flex; gap:8px; margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <div class="submit-row">
+      <button class="btn-submit" id="enrollBtn" disabled>Enroll employee →</button>
+    </div>
+
+    <div class="success-banner" id="successBanner">✓ Employee enrolled successfully and added to the database.</div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = "";
+
+  const startCamBtn = document.getElementById('startCamBtn');
+  const captureBtn = document.getElementById('captureBtn');
+  const enrollBtn = document.getElementById('enrollBtn');
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const camPlaceholder = document.getElementById('camPlaceholder');
+  const scanFrame = document.getElementById('scanFrame');
+  const camStatus = document.getElementById('camStatus');
+  const camHint = document.getElementById('camHint');
+  const successBanner = document.getElementById('successBanner');
+  const thumbStrip = document.getElementById('thumbStrip');
+
+  // 2-3 angles gives load_known_faces() multiple reference encodings per
+  // person, meaningfully improving real-world match accuracy over one photo.
+  const POSES = [
+    "Look straight ahead",
+    "Turn your head slightly left",
+    "Turn your head slightly right"
+  ];
+  const MAX_PHOTOS = POSES.length;
+
+  let stream = null;
+  let capturedBlobs = [];
+
+  startCamBtn.addEventListener('click', async () => {
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video:true });
+      video.srcObject = stream;
+      video.style.display = 'block';
+      camPlaceholder.style.display = 'none';
+      scanFrame.style.display = 'block';
+      camStatus.style.display = 'flex';
+      captureBtn.disabled = false;
+      startCamBtn.textContent = "Camera active";
+      startCamBtn.disabled = true;
+      document.getElementById('stepIndicator2').classList.add('active');
+      updatePoseHint();
+    } catch(err){
+      camPlaceholder.innerHTML = "Couldn't access camera.<br>Check browser permissions and try again.";
+      camPlaceholder.style.display = 'block';
+    }
+  });
+
+  function updatePoseHint(){
+    if (capturedBlobs.length < MAX_PHOTOS){
+      camHint.textContent = `Photo ${capturedBlobs.length + 1} of ${MAX_PHOTOS}: ${POSES[capturedBlobs.length]}, then click Capture.`;
+    } else {
+      camHint.textContent = "All angles captured. Review the details on the left, then enroll below.";
+    }
+  }
+
+  function renderThumbs(){
+    thumbStrip.innerHTML = "";
+    capturedBlobs.forEach((blob, i) => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden; border:1px solid var(--hairline);';
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(blob);
+      img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+      wrap.appendChild(img);
+
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '×';
+      removeBtn.style.cssText = 'position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:50%; border:none; background:rgba(15,29,51,0.75); color:#fff; font-size:12px; line-height:1; cursor:pointer;';
+      removeBtn.addEventListener('click', () => {
+        capturedBlobs.splice(i, 1);
+        renderThumbs();
+        updatePoseHint();
+        checkFormComplete();
+        if (captureBtn.disabled && stream) captureBtn.disabled = false;
+      });
+      wrap.appendChild(removeBtn);
+      thumbStrip.appendChild(wrap);
+    });
+  }
+
+  captureBtn.addEventListener('click', () => {
+    if (capturedBlobs.length >= MAX_PHOTOS) return;
+
+    const ctx = canvas.getContext('2d');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob((blob) => {
+      capturedBlobs.push(blob);
+      renderThumbs();
+      updatePoseHint();
+      checkFormComplete();
+
+      if (capturedBlobs.length >= MAX_PHOTOS){
+        // Done capturing — stop the camera and show the last frame as a freeze-frame
+        canvas.style.display = 'block';
+        video.style.display = 'none';
+        scanFrame.style.display = 'none';
+        camStatus.innerHTML = '✓ Captured';
+        camStatus.style.background = 'rgba(92,111,99,0.85)';
+        if (stream){ stream.getTracks().forEach(t => t.stop()); }
+        captureBtn.disabled = true;
+        captureBtn.textContent = "All photos captured ✓";
+
+        document.getElementById('stepIndicator1').classList.add('done');
+        document.getElementById('stepIndicator2').classList.remove('active');
+        document.getElementById('stepIndicator2').classList.add('done');
+        document.getElementById('stepIndicator3').classList.add('active');
+      }
+    }, 'image/jpeg', 0.9);
+  });
+
+  function checkFormComplete(){
+    const name = document.getElementById('empName').value.trim();
+    const role = document.getElementById('empRole').value;
+    // Requires at least 1 photo, strongly recommends all 3 (hinted in copy above)
+    enrollBtn.disabled = !(name && role && capturedBlobs.length > 0);
+  }
+
+  ['empName','empReg','empRole','empShift'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', checkFormComplete);
+      el.addEventListener('change', checkFormComplete);
+    }
+  });
+
+  enrollBtn.addEventListener('click', async () => {
+    const name = document.getElementById('empName').value.trim();
+    const role = document.getElementById('empRole').value;
+
+    if (capturedBlobs.length === 0){
+      camHint.textContent = "Capture at least one photo before enrolling.";
+      return;
+    }
+
+    enrollBtn.disabled = true;
+    enrollBtn.textContent = "Enrolling...";
+
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('role', role);
+    const shiftId = document.getElementById('empShift').value;
+    if (shiftId) formData.append('shift_id', shiftId);
+    const regNumber = document.getElementById('empReg').value.trim();
+    if (regNumber) formData.append('registration_number', regNumber);
+
+    // Whoever logged in via the Admin/HR button — falls back to the
+    // hardcoded "admin" default if this page was opened without going
+    // through login.html first (e.g. a direct URL, or sessionStorage cleared).
+    try{
+      const stored = sessionStorage.getItem('adminIdentity');
+      if (stored){
+        const identity = JSON.parse(stored);
+        formData.append('created_by', identity.name);
+      }
+    } catch(e){ /* malformed/missing — just use the backend default */ }
+
+    capturedBlobs.forEach((blob, i) => formData.append('photos', blob, `enroll_${i}.jpg`));
+
+    try{
+      const res = await fetch(`${API_BASE}/api/enroll`, { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (!res.ok || !data.success){
+        throw new Error(data.detail || data.message || "Enrollment failed.");
+      }
+
+      successBanner.textContent = `✓ ${data.message}`;
+      successBanner.classList.add('show');
+      enrollBtn.textContent = "Enrolled ✓";
+      document.getElementById('stepIndicator3').classList.add('done');
+      
+      setTimeout(() => {
+        window.location.href = "admin-employees.html";
+      }, 1500);
+    } catch(err){
+      successBanner.style.background = 'var(--rust-light)';
+      successBanner.style.color = 'var(--rust)';
+      successBanner.textContent = err.message === "Failed to fetch"
+        ? "Can't reach the server — is uvicorn running on port 8000?"
+        : `✕ ${err.message}`;
+      successBanner.classList.add('show');
+      enrollBtn.disabled = false;
+      enrollBtn.textContent = "Enroll employee →";
+    }
+  });
+  async function loadShifts() {
+    try {
+      const res = await fetch(`${API_BASE}/api/shifts`);
+      if (res.ok) {
+        const shifts = await res.json();
+        const select = document.getElementById('empShift');
+        shifts.forEach(shift => {
+          const opt = document.createElement('option');
+          opt.value = shift.shift_id;
+          opt.textContent = `${shift.title} (${shift.short_name})`;
+          select.appendChild(opt);
+        });
+      }
+    } catch (err) {
+      console.error("Failed to load shifts:", err);
+    }
+  }
+  loadShifts();
+</script>
+
+</body>
+</html>

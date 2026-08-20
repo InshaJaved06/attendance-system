@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Scan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#2A3646;
+    --ivory:#F7F4EE;
+    --ivory-dim:#EFEAE0;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C29A4F;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+    --error:#B3452C;
+    --error-light:rgba(179,69,44,0.08);
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background:var(--ivory);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+  }
+
+  a{ text-decoration:none; }
+
+  /* ============ TOP NAV ============ */
+  .nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:22px 48px;
+    border-bottom:1px solid var(--hairline);
+  }
+  .brand{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    gap:9px;
+  }
+  .brand .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--brass);
+  }
+  .nav-link{
+    font-size:13px;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .nav-link:hover{ color:var(--ink); }
+
+  /* ============ MAIN ============ */
+  .container{
+    max-width:520px;
+    margin:0 auto;
+    padding:56px 24px 80px 24px;
+    text-align:center;
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--sage);
+    display:block;
+    margin-bottom:8px;
+  }
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:400;
+    font-size:28px;
+    margin:0 0 8px 0;
+  }
+  h1 em{ font-style:italic; color:var(--brass); font-weight:500; }
+
+  .sub{
+    font-size:14px;
+    color:var(--muted);
+    margin:0 0 32px 0;
+  }
+
+  /* ---- Camera frame ---- */
+  .cam-frame{
+    position:relative;
+    width:100%;
+    aspect-ratio:4/3;
+    background:var(--ink);
+    border-radius:18px;
+    overflow:hidden;
+    border:1px solid var(--hairline);
+    margin-bottom:20px;
+  }
+
+  video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    transform:scaleX(-1); /* mirror, feels natural for a self-facing kiosk */
+  }
+
+  /* Overlay canvas draws the live box + name, sitting exactly on top of the video */
+  #overlay{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block !important; /* overrides the generic canvas{display:none} below */
+    pointer-events:none;
+  }
+
+  .cam-frame::after{
+    content:"";
+    position:absolute;
+    inset:16px;
+    border:1.5px dashed rgba(247,244,238,0.35);
+    border-radius:14px;
+    pointer-events:none;
+  }
+
+  .cam-status{
+    position:absolute;
+    top:14px;
+    left:14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.05em;
+    color:var(--ivory);
+    background:rgba(27,36,48,0.55);
+    padding:5px 10px;
+    border-radius:20px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .cam-status .pulse{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--sage);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+  @media (prefers-reduced-motion: reduce){ .cam-status .pulse{ animation:none; } }
+
+  canvas{ display:none; }
+
+  /* ---- Toast results (auto-detect, no button) ---- */
+  .toast-stack{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .toast{
+    border-radius:14px;
+    padding:18px 20px;
+    text-align:left;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    font-size:14px;
+    animation: toastIn 0.35s cubic-bezier(0.22,1,0.36,1);
+  }
+
+  @keyframes toastIn{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce){ .toast{ animation:none; } }
+
+  .toast-icon{
+    width:38px; height:38px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:17px;
+    flex-shrink:0;
+  }
+
+  .toast.ok{ background:var(--sage-light); }
+  .toast.ok .toast-icon{ background:var(--sage); color:var(--ivory); }
+  .toast.ok .toast-title{ color:var(--sage); }
+
+  .toast.warn{ background:rgba(194,154,79,0.12); }
+  .toast.warn .toast-icon{ background:var(--brass-bright); color:var(--ivory); }
+  .toast.warn .toast-title{ color:var(--brass); }
+
+  .toast.err{ background:var(--error-light); }
+  .toast.err .toast-icon{ background:var(--error); color:var(--ivory); }
+  .toast.err .toast-title{ color:var(--error); }
+
+  .toast-title{ font-weight:600; margin-bottom:2px; }
+  .toast-desc{ color:var(--muted); font-size:13px; }
+  .toast-desc a{ color:inherit; font-weight:600; text-decoration:underline; }
+
+  @media (max-width: 560px){
+    .nav{ padding:18px 22px; }
+    .container{ padding:36px 18px 60px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="brand"><span class="dot"></span> Attendance System</div>
+  <a href="login.html" class="nav-link">← Back to sign in</a>
+</div>
+
+<div class="container">
+  <span class="eyebrow">Entrance camera</span>
+  <h1>Just <em>look</em> at the camera.</h1>
+  <p class="sub">Detection happens automatically — no button to press. Works for more than one person at once.</p>
+
+  <div class="cam-frame">
+    <div class="cam-status" id="camStatus"><span class="pulse"></span> Starting camera...</div>
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="overlay"></canvas>
+  </div>
+  <canvas id="canvas"></canvas>
+
+  <div class="toast-stack" id="toastStack"></div>
+</div>
+
+<script>
+  const API_BASE = "";  // served from the same FastAPI origin now
+
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const overlay = document.getElementById('overlay');
+  const overlayCtx = overlay.getContext('2d');
+  const camStatus = document.getElementById('camStatus');
+  const toastStack = document.getElementById('toastStack');
+
+  let cameraReady = false;
+  let requestInFlight = false;
+  let lastBackendFaces = [];       // most recent identified faces from the backend
+  let lastBackendCaptureW = 0, lastBackendCaptureH = 0;
+  const hasNativeDetector = 'FaceDetector' in window;
+  let nativeDetector = null;
+  if (hasNativeDetector){
+    try{ nativeDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 6 }); }
+    catch(e){ nativeDetector = null; }
+  }
+
+  // ---- Start webcam ----
+  navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+    .then(stream => {
+      video.srcObject = stream;
+      cameraReady = true;
+      camStatus.innerHTML = '<span class="pulse"></span> ' +
+        (nativeDetector ? 'Watching for faces (live tracking on)...' : 'Watching for faces...');
+      requestAnimationFrame(trackLoop);
+      autoScan(); // kick off the backend identity pipeline
+    })
+    .catch(err => {
+      camStatus.innerHTML = 'Camera unavailable';
+      showToast('err', 'Could not access camera', 'Check browser permissions and that no other app is using the webcam.');
+    });
+
+  // Converts a raw (frameW x frameH) coordinate into on-screen pixels,
+  // accounting for object-fit:cover cropping and the mirrored display.
+  function toScreenRect(top, right, bottom, left, frameW, frameH, containerW, containerH){
+    const videoRatio = frameW / frameH;
+    const containerRatio = containerW / containerH;
+    let scale, offsetX = 0, offsetY = 0;
+    if (videoRatio > containerRatio){
+      scale = containerH / frameH;
+      offsetX = (frameW * scale - containerW) / 2;
+    } else {
+      scale = containerW / frameW;
+      offsetY = (frameH * scale - containerH) / 2;
+    }
+    const boxW = (right - left) * scale;
+    const boxH = (bottom - top) * scale;
+    let x = left * scale - offsetX;
+    const y = top * scale - offsetY;
+    x = containerW - x - boxW; // mirror to match the mirrored video
+    return { x, y, w: boxW, h: boxH };
+  }
+
+  // ---- Fast layer: runs every animation frame using the browser's native,
+  // zero-network-latency face detector (Chrome only). Purely visual — draws
+  // a thin tracking box the instant a face appears/moves, no identity yet.
+  async function trackLoop(){
+    const containerW = overlay.clientWidth;
+    const containerH = overlay.clientHeight;
+    overlay.width = containerW;
+    overlay.height = containerH;
+    overlayCtx.clearRect(0, 0, containerW, containerH);
+
+    if (nativeDetector && video.videoWidth){
+      try{
+        const detections = await nativeDetector.detect(video);
+        detections.forEach(d => {
+          const { x: bx, y: by, width, height } = d.boundingBox;
+          const rect = toScreenRect(by, bx + width, by + height, bx, video.videoWidth, video.videoHeight, containerW, containerH);
+          overlayCtx.strokeStyle = 'rgba(247, 244, 238, 0.55)';
+          overlayCtx.setLineDash([5, 4]);
+          overlayCtx.lineWidth = 2;
+          overlayCtx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+          overlayCtx.setLineDash([]);
+        });
+      } catch(e){ /* detector hiccup — skip this frame, no big deal */ }
+    }
+
+    // Draw the last known identified faces (from the backend) on top —
+    // solid, colored, labeled. These persist across frames until the next
+    // backend response replaces them, so they don't flicker.
+    drawIdentifiedBoxes(lastBackendFaces, lastBackendCaptureW, lastBackendCaptureH, containerW, containerH);
+
+    requestAnimationFrame(trackLoop);
+  }
+
+  function drawIdentifiedBoxes(faces, frameW, frameH, containerW, containerH){
+    if (!faces || faces.length === 0 || !frameW || !frameH) return;
+
+    faces.forEach(face => {
+      if (!face.location) return;
+      const { top, right, bottom, left } = face.location;
+      const rect = toScreenRect(top, right, bottom, left, frameW, frameH, containerW, containerH);
+
+      const color = face.recognized ? '#5C6F63' : '#B3452C';
+      const label = face.recognized ? face.name : 'Unknown';
+
+      overlayCtx.strokeStyle = color;
+      overlayCtx.lineWidth = 3;
+      overlayCtx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+
+      overlayCtx.font = "600 15px 'Inter', sans-serif";
+      const textWidth = overlayCtx.measureText(label).width;
+      const padX = 8, labelH = 26;
+      const labelY = Math.max(0, rect.y - labelH - 2);
+
+      overlayCtx.fillStyle = color;
+      overlayCtx.fillRect(rect.x, labelY, textWidth + padX * 2, labelH);
+      overlayCtx.fillStyle = '#FFFFFF';
+      overlayCtx.textBaseline = 'middle';
+      overlayCtx.fillText(label, rect.x + padX, labelY + labelH / 2);
+    });
+  }
+
+  function showToast(kind, title, desc){
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + kind;
+    toast.innerHTML = `
+      <div class="toast-icon">${kind === 'ok' ? '✓' : kind === 'warn' ? '!' : '×'}</div>
+      <div>
+        <div class="toast-title">${title}</div>
+        <div class="toast-desc">${desc}</div>
+      </div>
+    `;
+    toastStack.prepend(toast);
+
+    // Auto-dismiss after a few seconds so the stack doesn't grow forever
+    // during continuous scanning.
+    setTimeout(() => {
+      toast.style.transition = 'opacity 0.3s ease';
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 300);
+    }, 4500);
+
+    // Cap how many stay on screen at once
+    while (toastStack.children.length > 4){
+      toastStack.removeChild(toastStack.lastChild);
+    }
+  }
+
+  // ---- Slower layer: identity + attendance marking via the backend. Pipelined —
+  // fires the next capture shortly after a response comes back, instead of
+  // waiting on a fixed timer, so it runs as fast as the server can keep up
+  // WITHOUT flooding it. SCAN_INTERVAL_MS is the floor between requests —
+  // recognition doesn't need frame-rate speed, and firing back-to-back with
+  // zero delay was what opened dozens of SQL connections per second and
+  // eventually broke /api/detect (see attendance.py's face cache fix).
+  const CAPTURE_SCALE = 0.75; // bumped from 0.5 — smaller faces hurt encoding accuracy more than the speed was worth
+  const SCAN_INTERVAL_MS = 500; // ~2 scans/sec — plenty for attendance, gentle on the backend
+
+  function autoScan(){
+    if (!cameraReady){ setTimeout(autoScan, 200); return; }
+    if (video.videoWidth === 0){ setTimeout(autoScan, 100); return; }
+
+    requestInFlight = true;
+
+    const captureW = Math.round(video.videoWidth * CAPTURE_SCALE);
+    const captureH = Math.round(video.videoHeight * CAPTURE_SCALE);
+    canvas.width = captureW;
+    canvas.height = captureH;
+    canvas.getContext('2d').drawImage(video, 0, 0, captureW, captureH);
+
+    canvas.toBlob(async (blob) => {
+      const formData = new FormData();
+      formData.append('photo', blob, 'scan.jpg');
+
+      try{
+        const res = await fetch(`${API_BASE}/api/detect`, { method: 'POST', body: formData });
+        const data = await res.json();
+
+        lastBackendCaptureW = captureW;
+        lastBackendCaptureH = captureH;
+
+        if (!data.faces || data.faces.length === 0){
+          camStatus.innerHTML = '<span class="pulse"></span> Watching for faces...';
+          lastBackendFaces = [];
+        } else {
+          camStatus.innerHTML = `<span class="pulse"></span> ${data.faces.length} face${data.faces.length > 1 ? 's' : ''} in frame`;
+          lastBackendFaces = data.faces;
+
+          data.faces.forEach(face => {
+            if (!face.recognized) return; // status pill covers this, no toast spam
+            if (face.logged){
+              showToast('ok', `Welcome, ${face.name}`, `Attendance marked just now. <a href="dashboard.html?emp=${face.employee_id}">View dashboard</a>`);
+            }
+            // recognized-but-cooldown intentionally produces no toast
+          });
+        }
+      } catch(err){
+        camStatus.innerHTML = 'Connection lost';
+      } finally {
+        requestInFlight = false;
+        setTimeout(autoScan, SCAN_INTERVAL_MS); // throttled — was firing with zero delay before
+      }
+    }, 'image/jpeg', 0.85);
+  }
+</script>
+
+</body>
+</html>

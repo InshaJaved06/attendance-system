@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#2A3646;
+    --ivory:#F7F4EE;
+    --ivory-dim:#EFEAE0;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C29A4F;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background:var(--ivory);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+  }
+
+  a{ text-decoration:none; }
+
+  /* ============ TOP NAV ============ */
+  .nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:22px 48px;
+    border-bottom:1px solid var(--hairline);
+  }
+
+  .brand{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    gap:9px;
+  }
+  .brand .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--brass);
+  }
+
+  .nav-right{
+    display:flex;
+    align-items:center;
+    gap:22px;
+  }
+
+  .status-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.05em;
+    background:var(--sage-light);
+    color:var(--sage);
+    padding:6px 12px;
+    border-radius:20px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .status-pill .pulse{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--sage);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.35; }
+  }
+  @media (prefers-reduced-motion: reduce){ .status-pill .pulse{ animation:none; } }
+
+  .user-chip{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13.5px;
+  }
+  .avatar{
+    width:32px;height:32px;border-radius:50%;
+    background:var(--ink);
+    color:var(--ivory);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;
+    font-size:13px;
+  }
+  .user-meta .name{ font-weight:600; }
+  .user-meta .id{ color:var(--muted); font-size:11.5px; font-family:'IBM Plex Mono',monospace; }
+
+  .logout{
+    font-size:13px; color:var(--muted); font-weight:500;
+  }
+  .logout:hover{ color:var(--ink); }
+
+  /* ============ LAYOUT ============ */
+  .container{
+    max-width:1180px;
+    margin:0 auto;
+    padding:44px 48px 80px 48px;
+    display:grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap:32px;
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--sage);
+    display:block;
+    margin-bottom:8px;
+  }
+
+  h1.greeting{
+    font-family:'Fraunces', serif;
+    font-weight:400;
+    font-size:32px;
+    margin:0 0 34px 0;
+  }
+  h1.greeting em{ font-style:italic; color:var(--brass); font-weight:500; }
+
+  /* ---- Today card ---- */
+  .today-card{
+    background:var(--card);
+    border:1px solid var(--hairline);
+    border-radius:16px;
+    padding:32px;
+    margin-bottom:28px;
+  }
+
+  .today-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:28px;
+  }
+
+  .today-top .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+  }
+
+  .badge-present{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    background:var(--sage-light);
+    color:var(--sage);
+    padding:5px 11px;
+    border-radius:20px;
+    font-weight:500;
+  }
+
+  .time-blocks{
+    display:flex;
+    gap:48px;
+    margin-bottom:30px;
+  }
+
+  .time-block .tb-label{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .time-block .tb-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:30px;
+    font-weight:500;
+    color:var(--ink);
+  }
+  .time-block .tb-value.dim{ color:var(--muted); }
+
+  /* ---- day timeline (signature element) ---- */
+  .timeline-wrap{
+    margin-top:8px;
+  }
+  .timeline-label-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:10px;
+  }
+  .timeline{
+    position:relative;
+    height:6px;
+    background:var(--ivory-dim);
+    border-radius:4px;
+  }
+  .timeline .dot{
+    position:absolute;
+    top:50%;
+    transform:translate(-50%,-50%);
+    width:13px;height:13px;
+    border-radius:50%;
+    background:var(--ink);
+    border:2px solid var(--ivory);
+    cursor:pointer;
+  }
+  .timeline .dot.in{ background:var(--sage); }
+  .timeline .dot.out{ background:var(--brass); }
+  .timeline .dot:hover{ transform:translate(-50%,-50%) scale(1.25); }
+
+  /* ---- detections list ---- */
+  .section-title{
+    font-family:'Fraunces', serif;
+    font-size:20px;
+    font-weight:500;
+    margin:0 0 18px 0;
+  }
+
+  .detect-list{
+    background:var(--card);
+    border:1px solid var(--hairline);
+    border-radius:16px;
+    overflow:hidden;
+  }
+
+  .detect-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 24px;
+    border-bottom:1px solid var(--hairline);
+    font-size:13.5px;
+  }
+  .detect-row:last-child{ border-bottom:none; }
+
+  .detect-row .time{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--ink);
+    font-weight:500;
+    width:90px;
+  }
+  .detect-row .desc{ color:var(--muted); flex:1; padding-left:10px; }
+  .detect-row .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:4px 10px;
+    border-radius:20px;
+    background:var(--ivory-dim);
+    color:var(--muted);
+  }
+  .detect-row .tag.first{ background:var(--sage-light); color:var(--sage); }
+
+  /* ============ SIDEBAR ============ */
+  .side-card{
+    background:var(--card);
+    border:1px solid var(--hairline);
+    border-radius:16px;
+    padding:26px;
+    margin-bottom:24px;
+  }
+
+  .side-card h3{
+    font-family:'Fraunces', serif;
+    font-size:17px;
+    font-weight:500;
+    margin:0 0 18px 0;
+  }
+
+  .stat-row{
+    display:flex;
+    justify-content:space-between;
+    padding:10px 0;
+    border-bottom:1px solid var(--hairline);
+    font-size:13.5px;
+  }
+  .stat-row:last-child{ border-bottom:none; }
+  .stat-row .stat-label{ color:var(--muted); }
+  .stat-row .stat-value{ font-family:'IBM Plex Mono', monospace; font-weight:500; }
+
+  /* calendar */
+  .cal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .cal-header .cal-month{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    font-weight:500;
+  }
+  .cal-header .cal-nav{
+    display:flex; gap:6px;
+  }
+  .cal-header button{
+    width:24px; height:24px;
+    border-radius:6px;
+    border:1px solid var(--hairline);
+    background:var(--ivory);
+    color:var(--ink);
+    cursor:pointer;
+    font-size:12px;
+    line-height:1;
+  }
+  .cal-header button:hover{ background:var(--ivory-dim); }
+
+  .cal-weekdays{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:6px;
+    margin-bottom:6px;
+  }
+  .cal-weekdays span{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--muted);
+  }
+
+  .cal-grid{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:6px;
+  }
+  .cal-day{
+    aspect-ratio:1;
+    border-radius:6px;
+    background:var(--ivory-dim);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    cursor:pointer;
+    transition:transform 0.12s ease;
+  }
+  .cal-day:hover{ transform:scale(1.08); }
+  .cal-day.empty{ background:transparent; cursor:default; }
+  .cal-day.empty:hover{ transform:none; }
+  .cal-day.present{ background:var(--sage); color:#fff; }
+  .cal-day.late{ background:var(--brass-bright); color:#fff; }
+  .cal-day.today{ outline:2px solid var(--ink); outline-offset:1px; }
+
+  /* date lookup toolbar */
+  .lookup-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .lookup-row input[type="date"]{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    padding:8px 12px;
+    border:1px solid var(--hairline);
+    border-radius:8px;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+  }
+  .btn-today{
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    font-weight:600;
+    padding:8px 14px;
+    border-radius:8px;
+    border:1px solid var(--hairline);
+    background:#fff;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .btn-today:hover{ background:var(--ivory-dim); }
+  .btn-today.active{ background:var(--ink); color:var(--ivory); border-color:var(--ink); }
+
+  .cal-legend{
+    display:flex;
+    gap:16px;
+    margin-top:14px;
+    font-size:11.5px;
+    color:var(--muted);
+  }
+  .cal-legend span{ display:flex; align-items:center; gap:6px; }
+  .cal-legend i{ width:8px;height:8px;border-radius:2px; display:inline-block; }
+
+  @media (max-width: 900px){
+    .container{ grid-template-columns: 1fr; }
+    .nav{ padding:18px 22px; }
+    .container{ padding:28px 22px 60px 22px; }
+    .time-blocks{ gap:28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="brand"><span class="dot"></span> Attendance System</div>
+  <div class="nav-right">
+    <div class="status-pill" id="statusPill"><span class="pulse"></span> <span id="statusText">Loading...</span></div>
+    <div class="user-chip">
+      <div class="avatar" id="avatarInitial">E</div>
+      <div class="user-meta">
+        <div class="name" id="userName">Employee</div>
+        <div class="id" id="userId">— · —</div>
+        <div class="id" id="userShift" style="font-size: 11px; opacity: 0.8; margin-top: 2px;">Shift: —</div>
+        <div class="id" id="enrolledBy" style="font-size: 11px; opacity: 0.65; margin-top: 2px;">Enrolled by: —</div>
+      </div>
+    </div>
+    <a href="login.html" class="logout">Sign out</a>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- MAIN COLUMN -->
+  <div>
+    <h1 class="greeting" id="greeting">Good afternoon, <em>welcome back</em>.</h1>
+
+    <div class="lookup-row">
+      <input type="date" id="dateLookup">
+      <button class="btn-today active" id="todayBtn">Today</button>
+    </div>
+
+    <div class="today-card">
+      <div class="today-top">
+        <div class="label" id="todayLabel">Today</div>
+        <div class="badge-present" id="presentBadge">Loading...</div>
+      </div>
+
+      <div class="time-blocks">
+        <div class="time-block">
+          <div class="tb-label">Time in</div>
+          <div class="tb-value" id="timeInValue">—</div>
+        </div>
+        <div class="time-block">
+          <div class="tb-label">Last seen</div>
+          <div class="tb-value dim" id="lastSeenValue">—</div>
+        </div>
+        <div class="time-block">
+          <div class="tb-label">Detections today</div>
+          <div class="tb-value dim" id="detectionCountValue">—</div>
+        </div>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="timeline-label-row"><span>08:00</span><span>12:00</span><span>18:00</span></div>
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Recent detections</h2>
+    <div class="detect-list" id="detectList"></div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div>
+    <div class="side-card">
+      <h3>This month</h3>
+      <div class="stat-row"><span class="stat-label">Days present</span><span class="stat-value">18 / 20</span></div>
+      <div class="stat-row"><span class="stat-label">Avg. arrival</span><span class="stat-value">08:22</span></div>
+      <div class="stat-row"><span class="stat-label">Longest streak</span><span class="stat-value">9 days</span></div>
+    </div>
+
+    <div class="side-card">
+      <h3>Monthly attendance</h3>
+      <div class="cal-header">
+        <button id="calPrev">‹</button>
+        <span class="cal-month" id="calMonthLabel"></span>
+        <button id="calNext">›</button>
+      </div>
+      <div class="cal-weekdays">
+        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span><i style="background:var(--sage)"></i> Present</span>
+        <span><i style="background:var(--brass-bright)"></i> Late</span>
+        <span><i style="background:var(--ivory-dim)"></i> Absent</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API_BASE = "";  // served from the same FastAPI origin now
+  const params = new URLSearchParams(window.location.search);
+  const empId = params.get('emp');
+
+  if (!empId){
+    // No employee in the URL — send them back to sign in
+    window.location.href = "login.html";
+  }
+
+  const timeline = document.getElementById('timeline');
+  const listEl = document.getElementById('detectList');
+  const dayStart = 8*60, dayEnd = 18*60;
+
+  function timeToPct(timeStr){
+    const [h,m] = timeStr.split(':').map(Number);
+    const mins = h*60+m;
+    return Math.min(100, Math.max(0, ((mins-dayStart)/(dayEnd-dayStart))*100));
+  }
+
+  function renderTimelineAndList(detections){
+    timeline.innerHTML = '';
+    listEl.innerHTML = '';
+
+    if (!detections || detections.length === 0){
+      listEl.innerHTML = '<div class="detect-row"><span class="desc">No detections logged yet today.</span></div>';
+      return;
+    }
+
+    detections.forEach((time, i) => {
+      const type = i === 0 ? 'in' : (i === detections.length - 1 ? 'out' : 'mid');
+      const dot = document.createElement('div');
+      dot.className = 'dot ' + (type === 'in' ? 'in' : type === 'out' ? 'out' : '');
+      dot.style.left = timeToPct(time) + '%';
+      dot.title = time;
+      timeline.appendChild(dot);
+    });
+
+    const descriptions = {
+      in: "First detection of the day",
+      out: "Most recent detection",
+      mid: "Recognized at entrance camera"
+    };
+    [...detections].reverse().forEach((time, idx) => {
+      const total = detections.length;
+      const originalIndex = total - 1 - idx;
+      const type = originalIndex === 0 ? 'in' : (originalIndex === total - 1 ? 'out' : 'mid');
+      const row = document.createElement('div');
+      row.className = 'detect-row';
+      row.innerHTML = `
+        <span class="time">${time}</span>
+        <span class="desc">${descriptions[type]}</span>
+        <span class="tag ${type === 'in' ? 'first' : ''}">${type === 'in' ? 'Time in' : type === 'out' ? 'Latest' : 'Detected'}</span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  function greetingWord(){
+    const h = new Date().getHours();
+    if (h < 12) return "Good morning";
+    if (h < 18) return "Good afternoon";
+    return "Good evening";
+  }
+
+  let profileCache = null;
+
+  function toDateInputValue(d){
+    // Use LOCAL date parts, not toISOString() (which converts to UTC first
+    // and shifts the date by a day in timezones ahead of UTC, e.g. PKT).
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  // dateStr is "YYYY-MM-DD" or null (null = today, handled server-side default)
+  async function loadDashboard(dateStr){
+    try{
+      const profileReq = profileCache
+        ? Promise.resolve(profileCache)
+        : fetch(`${API_BASE}/api/login/${empId}`).then(r => {
+            if (!r.ok) throw new Error("Employee not found.");
+            return r.json();
+          });
+
+      const dashUrl = dateStr
+        ? `${API_BASE}/api/dashboard/${empId}?date=${dateStr}`
+        : `${API_BASE}/api/dashboard/${empId}`;
+
+      const [profile, dash] = await Promise.all([
+        profileReq,
+        fetch(dashUrl).then(r => r.json())
+      ]);
+
+      profileCache = profile;
+
+      document.getElementById('avatarInitial').textContent = profile.name.charAt(0).toUpperCase();
+      document.getElementById('userName').textContent = profile.name;
+      document.getElementById('userId').textContent = `EMP${profile.employee_id} · ${profile.role}`;
+      document.getElementById('userShift').textContent = profile.shift_title ? `Shift: ${profile.shift_title}` : 'Shift: Not assigned';
+      document.getElementById('enrolledBy').textContent = dash.created_by ? `Enrolled by: ${dash.created_by}` : 'Enrolled by: —';
+      document.getElementById('greeting').innerHTML = `${greetingWord()}, <em>${profile.name.split(' ')[0]}</em>.`;
+
+      const shownDate = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+      const isToday = toDateInputValue(new Date()) === toDateInputValue(shownDate);
+      document.getElementById('todayLabel').textContent =
+        `${isToday ? 'Today' : 'Viewing'} · ${shownDate.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' })}`;
+
+      const hasDetections = dash.detections_today > 0;
+      document.getElementById('statusText').textContent = isToday
+        ? (hasDetections ? "Present today" : "Not detected yet")
+        : (hasDetections ? "Present that day" : "Absent that day");
+      document.getElementById('presentBadge').textContent = hasDetections
+        ? (isToday ? "On time" : "Present")
+        : (isToday ? "Awaiting check-in" : "No record");
+
+      document.getElementById('timeInValue').textContent = dash.time_in || "—";
+      document.getElementById('lastSeenValue').textContent =
+        (dash.detections && dash.detections.length) ? dash.detections[dash.detections.length - 1] : "—";
+      document.getElementById('detectionCountValue').textContent = dash.detections_today;
+
+      renderTimelineAndList(dash.detections);
+
+    } catch(err){
+      document.getElementById('greeting').innerHTML = `Couldn't load dashboard`;
+      document.getElementById('statusText').textContent = "Error";
+      listEl.innerHTML = `<div class="detect-row"><span class="desc">${
+        err.message === "Failed to fetch" ? "Can't reach the server — is uvicorn running on port 8000?" : err.message
+      }</span></div>`;
+    }
+  }
+
+  // ---- Date lookup toolbar ----
+  const dateLookup = document.getElementById('dateLookup');
+  const todayBtn = document.getElementById('todayBtn');
+
+  dateLookup.addEventListener('change', () => {
+    if (!dateLookup.value) return;
+    todayBtn.classList.remove('active');
+    loadDashboard(dateLookup.value);
+  });
+
+  todayBtn.addEventListener('click', () => {
+    dateLookup.value = '';
+    todayBtn.classList.add('active');
+    loadDashboard(null);
+  });
+
+  if (empId) loadDashboard(null);
+
+  // ---- Calendar: real month math, navigable, click a day to look it up ----
+  // NOTE: present/late marking below is placeholder — wire it to a real
+  // monthly-attendance endpoint (e.g. /api/attendance/monthly/{empId}?month=YYYY-MM)
+  // once that exists on the backend; for now it's illustrative only.
+  const calGrid = document.getElementById('calGrid');
+  const calMonthLabel = document.getElementById('calMonthLabel');
+  const calPrev = document.getElementById('calPrev');
+  const calNext = document.getElementById('calNext');
+
+  const now = new Date();
+  let viewYear = now.getFullYear();
+  let viewMonth = now.getMonth(); // 0-indexed
+
+  function renderCalendar(){
+    calGrid.innerHTML = '';
+    calMonthLabel.textContent = new Date(viewYear, viewMonth, 1)
+      .toLocaleDateString('en-US', { month:'long', year:'numeric' });
+
+    const firstWeekday = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const todayStr = toDateInputValue(new Date());
+
+    for (let i = 0; i < firstWeekday; i++){
+      const filler = document.createElement('div');
+      filler.className = 'cal-day empty';
+      calGrid.appendChild(filler);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++){
+      const cellDate = new Date(viewYear, viewMonth, day);
+      const cellStr = toDateInputValue(cellDate);
+      const weekday = cellDate.getDay();
+
+      const cell = document.createElement('div');
+      let cls = 'cal-day';
+
+      // Placeholder pattern until a real monthly-attendance endpoint exists
+      if (weekday === 0 || weekday === 6) {
+        // weekend — leave as default/absent styling
+      } else if (day % 9 === 0) {
+        cls += ' late';
+      } else if (cellDate <= new Date()) {
+        cls += ' present';
+      }
+
+      if (cellStr === todayStr) cls += ' today';
+
+      cell.className = cls;
+      cell.textContent = day;
+      cell.title = cellDate.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' });
+
+      cell.addEventListener('click', () => {
+        dateLookup.value = cellStr;
+        todayBtn.classList.remove('active');
+        loadDashboard(cellStr);
+      });
+
+      calGrid.appendChild(cell);
+    }
+  }
+
+  calPrev.addEventListener('click', () => {
+    viewMonth--;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    renderCalendar();
+  });
+  calNext.addEventListener('click', () => {
+    viewMonth++;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar();
+  });
+
+  renderCalendar();
+</script>
+
+</body>
+</html>

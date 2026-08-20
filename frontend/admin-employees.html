@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — All Employees</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1D33;
+    --navy-soft:#16264A;
+    --navy-line:#233457;
+    --ivory:#F7F4EE;
+    --card:#FFFFFF;
+    --brass:#A6813C;
+    --brass-bright:#C9A25A;
+    --sage:#5C6F63;
+    --sage-light:#DDE5DF;
+    --rust:#B5573F;
+    --rust-light:#F3E1DC;
+    --hairline:#E2DDD0;
+    --muted:#8A8577;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background:var(--ivory);
+    color:var(--navy);
+    font-family:'Inter', sans-serif;
+  }
+  a{ text-decoration:none; color:inherit; }
+
+  .app{
+    display:grid;
+    grid-template-columns:250px 1fr;
+    min-height:100vh;
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar{
+    background:var(--navy);
+    color:var(--ivory);
+    padding:28px 22px;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .brand{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:6px 8px 30px 8px;
+  }
+  .brand .dot{ width:7px;height:7px;border-radius:50%; background:var(--brass-bright); }
+
+  .nav-group-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:rgba(247,244,238,0.35);
+    padding:0 8px;
+    margin:18px 0 10px 0;
+  }
+
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    padding:11px 12px;
+    border-radius:9px;
+    font-size:13.5px;
+    font-weight:500;
+    color:rgba(247,244,238,0.65);
+    margin-bottom:2px;
+    cursor:pointer;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .nav-item:hover{ background:rgba(247,244,238,0.06); color:var(--ivory); }
+  .nav-item.active{
+    background:var(--navy-soft);
+    color:var(--ivory);
+    box-shadow: inset 3px 0 0 var(--brass-bright);
+  }
+  .nav-item .ic{
+    width:16px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:12px;
+    color:var(--brass-bright);
+  }
+
+  .sidebar-foot{
+    margin-top:auto;
+    padding:14px 8px;
+    border-top:1px solid var(--navy-line);
+    font-size:12px;
+    color:rgba(247,244,238,0.4);
+  }
+
+  /* ============ MAIN ============ */
+  .main{
+    padding:36px 44px 60px 44px;
+  }
+
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:30px;
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--sage);
+    display:block;
+    margin-bottom:8px;
+  }
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:400;
+    font-size:30px;
+    margin:0;
+  }
+  h1 em{ font-style:italic; color:var(--brass); font-weight:500; }
+
+  .admin-chip{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--card);
+    border:1px solid var(--hairline);
+    padding:8px 14px 8px 8px;
+    border-radius:30px;
+  }
+  .admin-chip .avatar{
+    width:30px;height:30px;border-radius:50%;
+    background:var(--navy); color:var(--ivory);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces', serif; font-size:12.5px;
+  }
+  .admin-chip .meta{ font-size:12.5px; }
+  .admin-chip .meta .name{ font-weight:600; }
+  .admin-chip .meta .role{ color:var(--muted); font-size:11px; }
+
+  /* ---- stat cards ---- */
+  .stats-row{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:18px;
+    margin-bottom:34px;
+  }
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--hairline);
+    border-radius:14px;
+    padding:20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat-card .stat-label{
+    font-size:12px; color:var(--muted); margin-bottom:10px;
+  }
+  .stat-card .stat-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:26px;
+    font-weight:500;
+  }
+  .stat-card .stat-value.sage{ color:var(--sage); }
+  .stat-card .stat-value.rust{ color:var(--rust); }
+  .stat-card .stat-value.brass{ color:var(--brass); }
+  .stat-card::after{
+    content:"";
+    position:absolute;
+    right:-24px; top:-24px;
+    width:70px;height:70px;
+    border-radius:50%;
+    background:var(--ivory);
+  }
+
+  /* ---- table card ---- */
+  .table-card{
+    background:var(--card);
+    border:1px solid var(--hairline);
+    border-radius:16px;
+    overflow:hidden;
+  }
+
+  .table-toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:18px 22px;
+    border-bottom:1px solid var(--hairline);
+  }
+
+  .search-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--ivory);
+    border:1px solid var(--hairline);
+    border-radius:9px;
+    padding:9px 14px;
+    width:280px;
+  }
+  .search-box input{
+    border:none; background:transparent; outline:none;
+    font-family:'Inter', sans-serif; font-size:13.5px; width:100%; color:var(--navy);
+  }
+  .search-box .ic{ color:var(--muted); font-size:13px; }
+
+  .btn-add{
+    background:var(--navy);
+    color:var(--ivory);
+    border:none;
+    padding:10px 18px;
+    border-radius:9px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background 0.2s ease;
+  }
+  .btn-add:hover{ background:var(--navy-soft); }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+  }
+  thead th{
+    text-align:left;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--muted);
+    padding:14px 22px;
+    border-bottom:1px solid var(--hairline);
+  }
+  tbody td{
+    padding:15px 22px;
+    font-size:13.5px;
+    border-bottom:1px solid var(--hairline);
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:var(--ivory); }
+
+  .emp-cell{ display:flex; align-items:center; gap:12px; }
+  .emp-avatar{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--navy); color:var(--ivory);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces', serif; font-size:13px; flex-shrink:0;
+  }
+  .emp-name{ font-weight:600; }
+  .emp-reg{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
+
+  .status-badge{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:5px 11px;
+    border-radius:20px;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-weight:500;
+  }
+  .status-badge.present{ background:var(--sage-light); color:var(--sage); }
+  .status-badge.absent{ background:var(--rust-light); color:var(--rust); }
+  .status-badge i{ width:6px;height:6px;border-radius:50%; background:currentColor; }
+
+  .time-cell{ font-family:'IBM Plex Mono', monospace; color:var(--navy); }
+  .time-cell.dim{ color:var(--muted); }
+
+  .row-action{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--brass);
+    font-weight:500;
+    cursor:pointer;
+  }
+  .row-action:hover{ text-decoration:underline; }
+
+  .filter-tabs {
+    display: flex;
+    background: var(--ivory);
+    border: 1px solid var(--hairline);
+    border-radius: 9px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .filter-tabs button {
+    border: none;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .filter-tabs button:hover {
+    color: var(--navy);
+  }
+  .filter-tabs button.active {
+    background: var(--navy);
+    color: var(--ivory);
+  }
+
+  tr.inactive-row {
+    opacity: 0.6;
+  }
+  .status-badge.inactive {
+    background: var(--hairline);
+    color: var(--muted);
+  }
+
+  @media (max-width: 980px){
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ display:none; }
+    .stats-row{ grid-template-columns:repeat(2,1fr); }
+    .main{ padding:24px; }
+  }
+
+  /* Non-blocking toast — replaces alert() for routine confirmations so the
+     admin doesn't have to click "OK" on every single action. */
+  #toastStack{
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none;
+  }
+  .toast{
+    min-width: 260px; max-width: 380px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: #fff;
+    background: #2f3b33;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+    opacity: 0;
+    transform: translateX(20px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show{ opacity: 1; transform: translateX(0); }
+  .toast.error{ background: #5c2e28; }
+</style>
+</head>
+<body>
+
+<div id="toastStack"></div>
+
+<div id="historyModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(30,26,20,0.45); z-index:9998; align-items:center; justify-content:center;" onclick="if(event.target===this) closeShiftHistory()">
+  <div style="background:#fff; border-radius:14px; width:min(560px, 92vw); max-height:80vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+    <div style="padding:20px 24px; border-bottom:1px solid var(--hairline); display:flex; align-items:center; justify-content:space-between;">
+      <h3 id="historyModalTitle" style="margin:0; font-family:'Fraunces', serif; font-weight:500; font-size:17px;">Shift History</h3>
+      <span style="cursor:pointer; font-size:20px; color:var(--muted); line-height:1;" onclick="closeShiftHistory()">&times;</span>
+    </div>
+    <div id="historyModalBody" style="padding:16px 24px; overflow-y:auto;">
+      <p style="color:var(--muted); font-size:13.5px;">Loading…</p>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span> Attendance System</div>
+
+    <div class="nav-group-label">Overview</div>
+    <a href="admin-dashboard.html" class="nav-item"><span class="ic">00</span> Dashboard</a>
+    <a href="admin-employees.html" class="nav-item active"><span class="ic">01</span> All Employees</a>
+
+    <div class="nav-group-label">Records</div>
+    <a href="admin-detection-log.html" class="nav-item"><span class="ic">02</span> Attendance & Logs</a>
+    <a href="admin-analytics.html" class="nav-item"><span class="ic">03</span> Analytics</a>
+
+    <div class="nav-group-label">Manage</div>
+    <a href="admin-enrollment.html" class="nav-item"><span class="ic">04</span> Enrollment</a>
+
+    <div class="sidebar-foot">Attendance System Admin · v1.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <div class="topbar">
+      <div>
+        <span class="eyebrow">Workforce</span>
+        <h1>All <em>Employees</em></h1>
+      </div>
+      <div class="admin-chip">
+        <div class="avatar" id="adminAvatar">A</div>
+        <div class="meta">
+          <div class="name" id="adminName">Admin</div>
+          <div class="role" id="adminRole">Not signed in</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total employees</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Present today</div>
+        <div class="stat-value sage" id="statPresent">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Absent today</div>
+        <div class="stat-value rust" id="statAbsent">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg. arrival time</div>
+        <div class="stat-value brass" id="statAvgArrival">—</div>
+      </div>
+    </div>
+
+    <div class="table-card" id="assignShiftCard" style="padding:22px 24px; margin-bottom:20px;">
+      <h3 style="margin:0 0 4px 0; font-family:'Fraunces', serif; font-weight:500; font-size:17px;">Assign Shift</h3>
+      <p style="margin:0 0 16px 0; font-size:13px; color:var(--muted);">Pick an employee and a shift, then assign. Changing an employee's shift here doesn't touch any custom policy override they have.</p>
+      <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:12px; align-items:end;">
+        <div>
+          <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;">Select Employee</label>
+          <select id="assignEmployeeSelect" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; font-family:'Inter',sans-serif;">
+            <option value="">-- Select an employee --</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;">Select Shift</label>
+          <select id="assignShiftSelect" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; font-family:'Inter',sans-serif;">
+            <option value="">-- No Shift / Default Policy --</option>
+          </select>
+        </div>
+        <button class="btn-add" style="padding:10px 20px; border:none; cursor:pointer;" onclick="handleAssignShift()">Assign</button>
+      </div>
+    </div>
+
+    <div class="table-card" id="bulkAssignCard" style="padding:22px 24px; margin-bottom:20px;">
+      <h3 style="margin:0 0 4px 0; font-family:'Fraunces', serif; font-weight:500; font-size:17px;">Bulk Assign Shift</h3>
+      <p style="margin:0 0 16px 0; font-size:13px; color:var(--muted);">Quick-select a group below (or tick individual rows in the table), then assign one shift to everyone selected.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+        <button type="button" class="tab-btn" style="border:1px solid var(--hairline);" onclick="quickSelect('present')">Select all present today</button>
+        <button type="button" class="tab-btn" style="border:1px solid var(--hairline);" onclick="quickSelect('absent')">Select all absent today</button>
+        <button type="button" class="tab-btn" style="border:1px solid var(--hairline);" onclick="quickSelect('visible')">Select all visible</button>
+        <button type="button" class="tab-btn" style="border:1px solid var(--hairline);" onclick="quickSelect('none')">Clear selection</button>
+      </div>
+      <div style="display:grid; grid-template-columns: auto 1fr auto; gap:12px; align-items:end;">
+        <div>
+          <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;">Selected</label>
+          <div id="bulkSelectedCount" style="padding:10px 14px; background:var(--ivory); border:1px solid var(--hairline); border-radius:8px; font-weight:600; white-space:nowrap;">0 employees</div>
+        </div>
+        <div>
+          <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;">Assign Shift To Selected</label>
+          <select id="bulkShiftSelect" style="width:100%; padding:10px; border:1px solid var(--hairline); border-radius:8px; font-family:'Inter',sans-serif;">
+            <option value="">-- No Shift / Default Policy --</option>
+          </select>
+        </div>
+        <button class="btn-add" style="padding:10px 20px; border:none; cursor:pointer;" onclick="handleBulkAssignShift()">Assign to Selected</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="search-box">
+          <span class="ic">⌕</span>
+          <input type="text" placeholder="Search by name or registration number..." id="searchInput">
+        </div>
+        <div class="filter-tabs">
+          <button class="tab-btn active" id="tabActive" onclick="setFilterTab('active')">Active</button>
+          <button class="tab-btn" id="tabInactive" onclick="setFilterTab('inactive')">Inactive</button>
+          <button class="tab-btn" id="tabAll" onclick="setFilterTab('all')">All</button>
+        </div>
+        <a href="admin-enrollment.html" class="btn-add" style="display:inline-block; text-decoration:none;">+ Add employee</a>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:34px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllVisible(this.checked)"></th>
+            <th>Employee</th>
+            <th>Role</th>
+            <th>Shift</th>
+            <th>Status</th>
+            <th>Time in</th>
+            <th>Time out</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="empTableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API_BASE = "";
+  let employees = [];
+  let currentAdminName = "";
+  let currentFilterTab = 'active';
+  let selectedEmployeeIds = new Set();
+
+  // Shows a brief, non-blocking message instead of alert() — no "OK" click
+  // needed, so routine confirmations don't interrupt whatever the admin is
+  // doing next. Errors get a reddish tint and stay a beat longer.
+  function toast(message, type = 'success'){
+    const stack = document.getElementById('toastStack');
+    if (!stack){ console.log(message); return; }
+    const el = document.createElement('div');
+    el.className = 'toast' + (type === 'error' ? ' error' : '');
+    el.textContent = message;
+    stack.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    const lifespan = type === 'error' ? 4200 : 2800;
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 250);
+    }, lifespan);
+  }
+
+  // ============ Shift History modal ============
+  async function openShiftHistory(employeeId, employeeName){
+    document.getElementById('historyModalTitle').textContent = `Shift History — ${employeeName}`;
+    document.getElementById('historyModalBody').innerHTML = '<p style="color:var(--muted); font-size:13.5px;">Loading…</p>';
+    document.getElementById('historyModalOverlay').style.display = 'flex';
+
+    try{
+      const res = await fetch(`${API_BASE}/api/shift-history?employee_id=${employeeId}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed to load shift history.");
+
+      const entries = data.history || [];
+      const body = document.getElementById('historyModalBody');
+      if (entries.length === 0){
+        body.innerHTML = '<p style="color:var(--muted); font-size:13.5px;">No shift changes recorded yet for this employee.</p>';
+        return;
+      }
+
+      body.innerHTML = entries.map(h => `
+        <div style="padding:12px 0; border-bottom:1px solid var(--hairline);">
+          <div style="font-size:13.5px;">
+            <span style="color:var(--muted);">${h.old_shift_label || 'No shift'}</span>
+            <span style="margin:0 6px;">→</span>
+            <strong>${h.new_shift_label || 'No shift'}</strong>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+            by ${h.changed_by} · ${h.changed_at ? h.changed_at.replace('T', ' ').slice(0, 16) : '—'}
+          </div>
+        </div>
+      `).join('');
+    } catch(err){
+      document.getElementById('historyModalBody').innerHTML =
+        `<p style="color:var(--rust); font-size:13.5px;">Error: ${err.message}</p>`;
+    }
+  }
+
+  function closeShiftHistory(){
+    document.getElementById('historyModalOverlay').style.display = 'none';
+  }
+
+  function initials(name){
+    return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  }
+
+  function renderTable(list){
+    const body = document.getElementById('empTableBody');
+    body.innerHTML = "";
+
+    if (list.length === 0){
+      body.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:30px;">No employees match.</td></tr>`;
+      updateBulkSelectedCount();
+      return;
+    }
+
+    const isAuthorizedToManage = currentAdminName && (currentAdminName.toLowerCase() === 'admin' || currentAdminName.toLowerCase().startsWith('hr-'));
+
+    list.forEach(e => {
+      const tr = document.createElement('tr');
+      if (!e.is_active) {
+        tr.className = 'inactive-row';
+      }
+      
+      let statusBadge = '';
+      if (!e.is_active) {
+        statusBadge = `<span class="status-badge inactive"><i></i>Inactive</span>`;
+      } else {
+        statusBadge = `<span class="status-badge ${e.status}"><i></i>${e.status === 'present' ? 'Present' : 'Absent'}</span>`;
+      }
+
+      let actionBtn = '';
+      if (isAuthorizedToManage) {
+        actionBtn = `<span style="color:var(--muted); margin:0 6px;">|</span>`;
+        if (e.is_active) {
+          actionBtn += `<span class="row-action deactivate-btn" style="color:var(--rust);" onclick="confirmDeactivate(${e.employee_id}, '${e.name.replace(/'/g, "\\'")}')">Deactivate</span>`;
+        } else {
+          actionBtn += `<span class="row-action reactivate-btn" style="color:var(--sage);" onclick="confirmReactivate(${e.employee_id}, '${e.name.replace(/'/g, "\\'")}')">Reactivate</span>`;
+        }
+      }
+
+      const checkboxCell = e.is_active
+        ? `<input type="checkbox" class="row-select-checkbox" data-emp-id="${e.employee_id}" ${selectedEmployeeIds.has(e.employee_id) ? 'checked' : ''} onchange="toggleRowSelect(${e.employee_id}, this.checked)">`
+        : `<input type="checkbox" disabled title="Inactive employees can't be bulk-assigned">`;
+
+      tr.innerHTML = `
+        <td>${checkboxCell}</td>
+        <td>
+          <div class="emp-cell">
+            <div class="emp-avatar">${initials(e.name)}</div>
+            <div>
+              <div class="emp-name">${e.name}</div>
+              <div class="emp-reg">EMP${String(e.employee_id).padStart(3,'0')}</div>
+            </div>
+          </div>
+        </td>
+        <td>${e.role}</td>
+        <td>${e.shift_title ? `<span class="status-badge" style="background:var(--sage-light); color:var(--sage);"><i></i>${e.shift_title}</span>` : '<span style="color:var(--muted);">— No shift —</span>'}</td>
+        <td>${statusBadge}</td>
+        <td class="time-cell ${!e.time_in ? 'dim' : ''}">${e.time_in || '—'}</td>
+        <td class="time-cell ${!e.time_out ? 'dim' : ''}">${e.time_out || '—'}</td>
+        <td>
+          <a href="admin-detection-log.html?emp=${e.employee_id}" class="row-action">View →</a>
+          <span style="color:var(--muted); margin:0 6px;">|</span>
+          <span class="row-action" style="color:var(--brass); cursor:pointer;" onclick="openShiftHistory(${e.employee_id}, '${e.name.replace(/'/g, "\\'")}')">Shift History</span>
+          ${actionBtn}
+        </td>
+      `;
+      body.appendChild(tr);
+    });
+    updateBulkSelectedCount();
+  }
+
+  function setFilterTab(tabName) {
+    currentFilterTab = tabName;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1)).classList.add('active');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = employees.filter(emp => {
+      // 1. Tab filter
+      if (currentFilterTab === 'active' && !emp.is_active) return false;
+      if (currentFilterTab === 'inactive' && emp.is_active) return false;
+      // 2. Search query filter
+      return emp.name.toLowerCase().includes(q) || String(emp.employee_id).includes(q);
+    });
+    renderTable(filtered);
+  }
+
+  async function loadEmployees(){
+    try{
+      const res = await fetch(`${API_BASE}/api/employees?include_inactive=true&admin_name=${encodeURIComponent(currentAdminName)}`);
+      employees = await res.json();
+
+      // Stats should be calculated only for active employees
+      const activeEmployees = employees.filter(e => e.is_active);
+      const total = activeEmployees.length;
+      const present = activeEmployees.filter(e => e.status === 'present').length;
+      const absent = total - present;
+      const arrivalMinutes = activeEmployees
+        .filter(e => e.time_in)
+        .map(e => { const [h,m] = e.time_in.split(':').map(Number); return h*60+m; });
+      const avgArrival = arrivalMinutes.length
+        ? (() => {
+            const avg = arrivalMinutes.reduce((a,b)=>a+b,0) / arrivalMinutes.length;
+            return `${String(Math.floor(avg/60)).padStart(2,'0')}:${String(Math.round(avg%60)).padStart(2,'0')}`;
+          })()
+        : "—";
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statPresent').textContent = present;
+      document.getElementById('statAbsent').textContent = absent;
+      document.getElementById('statAvgArrival').textContent = avgArrival;
+
+      applyFilters();
+      populateAssignEmployeeDropdown();
+    } catch(err){
+      document.getElementById('empTableBody').innerHTML =
+        `<tr><td colspan="8" style="text-align:center; color:var(--rust); padding:30px;">Can't reach the server — is uvicorn running?</td></tr>`;
+    }
+  }
+
+  // ============ Assign Shift widget ============
+  function populateAssignEmployeeDropdown(){
+    const select = document.getElementById('assignEmployeeSelect');
+    const prevValue = select.value;
+    select.innerHTML = '<option value="">-- Select an employee --</option>';
+    employees.filter(e => e.is_active).forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e.employee_id;
+      opt.textContent = `${e.name} (EMP${String(e.employee_id).padStart(3,'0')})`;
+      select.appendChild(opt);
+    });
+    select.value = prevValue;
+  }
+
+  async function loadShiftsForAssign(){
+    try{
+      const res = await fetch(`${API_BASE}/api/shifts`);
+      if (!res.ok) return;
+      const shifts = await res.json();
+      const select = document.getElementById('assignShiftSelect');
+      const bulkSelect = document.getElementById('bulkShiftSelect');
+      select.innerHTML = '<option value="">-- No Shift / Default Policy --</option>';
+      bulkSelect.innerHTML = '<option value="">-- No Shift / Default Policy --</option>';
+      shifts.forEach(shift => {
+        const opt = document.createElement('option');
+        opt.value = shift.shift_id;
+        opt.textContent = `${shift.title} (${shift.short_name})`;
+        select.appendChild(opt);
+        bulkSelect.appendChild(opt.cloneNode(true));
+      });
+    } catch(err){
+      console.error("Failed to load shifts:", err);
+    }
+  }
+  loadShiftsForAssign();
+
+  async function handleAssignShift(){
+    const employeeId = document.getElementById('assignEmployeeSelect').value;
+    const shiftId = document.getElementById('assignShiftSelect').value;
+
+    if (!employeeId){
+      toast("Select an employee first.", 'error');
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('shift_id', shiftId || 0);
+    fd.append('admin_name', currentAdminName);
+
+    try{
+      const res = await fetch(`${API_BASE}/api/employees/${employeeId}/shift`, { method: 'PATCH', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed to assign shift.");
+      toast(data.message || "Shift assigned successfully.");
+      document.getElementById('assignEmployeeSelect').value = "";
+      document.getElementById('assignShiftSelect').value = "";
+      loadEmployees();
+    } catch(err){
+      toast(`Error: ${err.message}`, 'error');
+    }
+  }
+
+  // ============ Bulk Assign Shift widget ============
+  function toggleRowSelect(employeeId, checked){
+    if (checked) selectedEmployeeIds.add(employeeId);
+    else selectedEmployeeIds.delete(employeeId);
+    updateBulkSelectedCount();
+  }
+
+  function toggleSelectAllVisible(checked){
+    document.querySelectorAll('#empTableBody .row-select-checkbox').forEach(cb => {
+      const empId = parseInt(cb.getAttribute('data-emp-id'), 10);
+      cb.checked = checked;
+      if (checked) selectedEmployeeIds.add(empId);
+      else selectedEmployeeIds.delete(empId);
+    });
+    updateBulkSelectedCount();
+  }
+
+  // Quick-select groups. 'present'/'absent' go by TODAY's status regardless
+  // of the current search/tab filter; 'visible' selects exactly what's on
+  // screen right now (respects search + Active/Inactive/All tab).
+  function quickSelect(mode){
+    if (mode === 'none'){
+      selectedEmployeeIds.clear();
+    } else if (mode === 'present'){
+      employees.filter(e => e.is_active && e.status === 'present').forEach(e => selectedEmployeeIds.add(e.employee_id));
+    } else if (mode === 'absent'){
+      employees.filter(e => e.is_active && e.status === 'absent').forEach(e => selectedEmployeeIds.add(e.employee_id));
+    } else if (mode === 'visible'){
+      document.querySelectorAll('#empTableBody .row-select-checkbox').forEach(cb => {
+        selectedEmployeeIds.add(parseInt(cb.getAttribute('data-emp-id'), 10));
+      });
+    }
+    applyFilters(); // re-render so checkboxes reflect the new selection
+  }
+
+  function updateBulkSelectedCount(){
+    const countEl = document.getElementById('bulkSelectedCount');
+    if (countEl) countEl.textContent = `${selectedEmployeeIds.size} employee${selectedEmployeeIds.size === 1 ? '' : 's'}`;
+
+    // Sync the header "select all" checkbox to the visible rows only
+    const visibleBoxes = Array.from(document.querySelectorAll('#empTableBody .row-select-checkbox'));
+    const selectAllBox = document.getElementById('selectAllCheckbox');
+    if (selectAllBox && visibleBoxes.length){
+      const allChecked = visibleBoxes.every(cb => selectedEmployeeIds.has(parseInt(cb.getAttribute('data-emp-id'), 10)));
+      const noneChecked = visibleBoxes.every(cb => !selectedEmployeeIds.has(parseInt(cb.getAttribute('data-emp-id'), 10)));
+      selectAllBox.checked = allChecked;
+      selectAllBox.indeterminate = !allChecked && !noneChecked;
+    } else if (selectAllBox){
+      selectAllBox.checked = false;
+      selectAllBox.indeterminate = false;
+    }
+  }
+
+  async function handleBulkAssignShift(){
+    if (selectedEmployeeIds.size === 0){
+      toast("Select at least one employee first — use the checkboxes in the table or a quick-select button above.", 'error');
+      return;
+    }
+    const shiftId = document.getElementById('bulkShiftSelect').value;
+
+    // No confirm() here — the admin already picked the shift from the
+    // dropdown and explicitly clicked "Assign to Selected", which is
+    // confirmation enough. A toast reports the result without needing
+    // another click.
+    const fd = new FormData();
+    fd.append('employee_ids', Array.from(selectedEmployeeIds).join(','));
+    fd.append('shift_id', shiftId || 0);
+    fd.append('admin_name', currentAdminName);
+
+    try{
+      const res = await fetch(`${API_BASE}/api/employees/shift/bulk`, { method: 'PATCH', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed to bulk-assign shift.");
+      toast(data.message || "Shift assigned.");
+      selectedEmployeeIds.clear();
+      document.getElementById('bulkShiftSelect').value = "";
+      loadEmployees();
+    } catch(err){
+      toast(`Error: ${err.message}`, 'error');
+    }
+  }
+
+  // Show who's actually signed in as Admin/HR (set by login.html) instead of
+  // a generic placeholder — falls back gracefully if this page was opened
+  // directly without going through login.
+  try{
+    const stored = sessionStorage.getItem('adminIdentity');
+    if (stored){
+      const identity = JSON.parse(stored);
+      currentAdminName = identity.name;
+      document.getElementById('adminAvatar').textContent = identity.name.charAt(0).toUpperCase();
+      document.getElementById('adminName').textContent = identity.name;
+      document.getElementById('adminRole').textContent = `EMP${String(identity.employee_id).padStart(3,'0')}`;
+    }
+  } catch(e){ /* leave the "Not signed in" placeholder as-is */ }
+
+  loadEmployees();
+
+  async function confirmDeactivate(employeeId, employeeName){
+    if (!confirm(`Are you sure you want to deactivate employee "${employeeName}" (ID ${employeeId})? They will no longer be recognized, but their logs will stay intact.`)) {
+      return;
+    }
+    
+    try {
+      const res = await fetch(`${API_BASE}/api/employees/${employeeId}/deactivate?admin_name=${encodeURIComponent(currentAdminName)}`, {
+        method: 'PATCH'
+      });
+      const data = await res.ok ? await res.json() : null;
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || "Failed to deactivate employee.");
+      }
+      
+      toast(data && data.message || "Employee deactivated successfully.");
+      loadEmployees();
+    } catch(err) {
+      toast(`Error: ${err.message}`, 'error');
+    }
+  }
+
+  async function confirmReactivate(employeeId, employeeName){
+    if (!confirm(`Are you sure you want to reactivate employee "${employeeName}" (ID ${employeeId})?`)) {
+      return;
+    }
+    
+    try {
+      const res = await fetch(`${API_BASE}/api/employees/${employeeId}/reactivate?admin_name=${encodeURIComponent(currentAdminName)}`, {
+        method: 'PATCH'
+      });
+      const data = await res.ok ? await res.json() : null;
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || "Failed to reactivate employee.");
+      }
+      
+      toast(data && data.message || "Employee reactivated successfully.");
+      loadEmployees();
+    } catch(err) {
+      toast(`Error: ${err.message}`, 'error');
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+</script>
+
+</body>
+</html>

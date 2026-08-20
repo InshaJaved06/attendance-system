@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance System — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#2A3646;
+    --ivory:#F7F4EE;
+    --ivory-dim:#EFEAE0;
+    --brass:#A6813C;
+    --brass-bright:#C29A4F;
+    --sage:#5C6F63;
+    --hairline:#DAD4C7;
+    --hairline-dark:#3A4656;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family:'Inter', sans-serif;
+    background:var(--ink);
+    color:var(--ink);
+    overflow:hidden;
+  }
+
+  /* ============ SCENE (horizontal slider) ============ */
+  .scene{
+    display:flex;
+    width:200vw;
+    height:100vh;
+    height:100dvh;
+    transition: transform 0.95s cubic-bezier(0.65,0,0.35,1);
+    will-change:transform;
+  }
+
+  .scene.show-signin{
+    transform: translateX(-100vw);
+  }
+
+  .panel{
+    width:100vw;
+    height:100%;
+    flex-shrink:0;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .scene{ transition:none; }
+  }
+
+  /* ============ LANDING PANEL ============ */
+  .landing-panel{
+    background:var(--ink);
+    color:var(--ivory);
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:40px;
+  }
+
+  .landing-panel::before{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    width:640px; height:640px;
+    margin-left:-320px; margin-top:-320px;
+    border-radius:50%;
+    border:1px solid rgba(247,244,238,0.06);
+  }
+  .landing-panel::after{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    width:440px; height:440px;
+    margin-left:-220px; margin-top:-220px;
+    border-radius:50%;
+    border:1px solid rgba(166,129,60,0.14);
+  }
+
+  .landing-mark{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--brass-bright);
+    margin-bottom:26px;
+    z-index:2;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .landing-mark .dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--brass-bright);
+    box-shadow:0 0 0 4px rgba(194,154,79,0.18);
+  }
+
+  .landing-title{
+    z-index:2;
+    font-family:'Fraunces', serif;
+    font-weight:300;
+    font-size:clamp(48px, 8vw, 108px);
+    line-height:1.02;
+    letter-spacing:-0.01em;
+    margin:0;
+    opacity:0;
+    transform:translateY(18px);
+    animation: riseIn 1s cubic-bezier(0.22,1,0.36,1) 0.15s forwards;
+  }
+
+  .landing-title em{
+    display:block;
+    font-style:italic;
+    font-weight:500;
+    color:var(--brass-bright);
+    opacity:0;
+    transform:translateY(18px);
+    animation: riseIn 1s cubic-bezier(0.22,1,0.36,1) 0.4s forwards;
+  }
+
+  @keyframes riseIn{
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .landing-sub{
+    z-index:2;
+    font-size:15px;
+    line-height:1.6;
+    color:rgba(247,244,238,0.5);
+    max-width:380px;
+    margin:22px 0 0 0;
+    opacity:0;
+    animation: riseIn 1s cubic-bezier(0.22,1,0.36,1) 0.6s forwards;
+  }
+
+  .swipe-hint{
+    position:absolute;
+    bottom:48px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:2;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:rgba(247,244,238,0.42);
+    cursor:pointer;
+    background:none;
+    border:none;
+    padding:10px 16px;
+    opacity:0;
+    animation: riseIn 1s cubic-bezier(0.22,1,0.36,1) 0.9s forwards;
+  }
+
+  .swipe-hint .arrow{
+    display:inline-flex;
+    animation: nudge 1.8s ease-in-out infinite;
+  }
+
+  @keyframes nudge{
+    0%, 100%{ transform:translateX(0); }
+    50%{ transform:translateX(6px); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .landing-title, .landing-title em, .landing-sub, .swipe-hint{
+      animation:none; opacity:1; transform:none;
+    }
+    .swipe-hint .arrow{ animation:none; }
+  }
+
+  /* ============ SIGN-IN PANEL ============ */
+  .signin-panel{
+    display:grid;
+    grid-template-columns: 1.15fr 1fr;
+  }
+
+  /* ---- Brand side ---- */
+  .brand-panel{
+    background:var(--ink);
+    color:var(--ivory);
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    padding:56px 64px;
+  }
+
+  .brand-mark{
+    font-family:'Fraunces', serif;
+    font-size:22px;
+    font-weight:500;
+    letter-spacing:0.02em;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    z-index:2;
+  }
+
+  .brand-mark .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--brass-bright);
+    box-shadow:0 0 0 4px rgba(194,154,79,0.18);
+  }
+
+  .back-hint{
+    position:absolute;
+    top:56px;
+    right:64px;
+    z-index:3;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:rgba(247,244,238,0.4);
+    background:none;
+    border:none;
+    cursor:pointer;
+    padding:6px 8px;
+  }
+  .back-hint:hover{ color:var(--brass-bright); }
+
+  .headline{
+    z-index:2;
+    max-width:480px;
+  }
+
+  .headline h1{
+    font-family:'Fraunces', serif;
+    font-weight:400;
+    font-size:44px;
+    line-height:1.15;
+    margin:0 0 20px 0;
+    letter-spacing:-0.01em;
+  }
+
+  .foot-note{
+    z-index:2;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:rgba(247,244,238,0.4);
+    letter-spacing:0.03em;
+  }
+
+  /* ---- Ticker (signature element) ---- */
+  .ticker{
+    position:absolute;
+    right:-10px;
+    top:0;
+    bottom:0;
+    width:280px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+    opacity:0.55;
+    pointer-events:none;
+  }
+
+  .ticker-track{
+    position:absolute;
+    width:100%;
+    animation: driftUp 26s linear infinite;
+  }
+
+  .ticker-row{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ivory);
+    opacity:0.55;
+    padding:9px 0;
+    border-bottom:1px solid rgba(247,244,238,0.06);
+    white-space:nowrap;
+  }
+
+  .ticker-row .time{ color:var(--brass-bright); margin-right:10px; }
+  .ticker-row .status{ color:rgba(92,111,99,0.9); }
+
+  @keyframes driftUp{
+    0%{ transform:translateY(0%); }
+    100%{ transform:translateY(-50%); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .ticker-track{ animation:none; }
+  }
+
+  /* subtle geometric accent */
+  .brand-panel::before{
+    content:"";
+    position:absolute;
+    left:-120px;
+    bottom:-120px;
+    width:340px;
+    height:340px;
+    border-radius:50%;
+    border:1px solid rgba(247,244,238,0.06);
+  }
+  .brand-panel::after{
+    content:"";
+    position:absolute;
+    left:-40px;
+    bottom:-40px;
+    width:220px;
+    height:220px;
+    border-radius:50%;
+    border:1px solid rgba(166,129,60,0.14);
+  }
+
+  /* ============ RIGHT PANEL ============ */
+  .form-panel{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px;
+    overflow-y:auto;
+  }
+
+  .card{
+    width:100%;
+    max-width:380px;
+  }
+
+  .card .eyebrow-dark{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--sage);
+    margin-bottom:10px;
+    display:block;
+  }
+
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:30px;
+    margin:0 0 6px 0;
+    color:var(--ink);
+  }
+
+  .card .sub{
+    font-size:14px;
+    color:#6B7280;
+    margin:0 0 32px 0;
+  }
+
+  /* Role toggle */
+  .role-toggle{
+    display:flex;
+    background:var(--ivory-dim);
+    border:1px solid var(--hairline);
+    border-radius:10px;
+    padding:4px;
+    margin-bottom:28px;
+  }
+
+  .role-toggle button{
+    flex:1;
+    border:none;
+    background:transparent;
+    font-family:'Inter', sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    padding:10px 0;
+    border-radius:7px;
+    color:#8A8577;
+    cursor:pointer;
+    transition:all 0.25s ease;
+  }
+
+  .role-toggle button.active{
+    background:var(--ink);
+    color:var(--ivory);
+  }
+
+  .field{
+    margin-bottom:18px;
+  }
+
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:500;
+    color:var(--ink);
+    margin-bottom:7px;
+  }
+
+  .field input{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid var(--hairline);
+    border-radius:9px;
+    font-family:'Inter', sans-serif;
+    font-size:14.5px;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+    transition:border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .field input:focus{
+    border-color:var(--brass);
+    box-shadow:0 0 0 3px rgba(166,129,60,0.14);
+  }
+
+  .field input::placeholder{
+    color:#B8B2A2;
+  }
+
+  .form-error{
+    display:none;
+    font-size:13px;
+    color:#B3452C;
+    background:rgba(179,69,44,0.08);
+    border:1px solid rgba(179,69,44,0.2);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-bottom:18px;
+  }
+  .form-error.visible{ display:block; }
+
+  .row-between{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin:6px 0 26px 0;
+  }
+
+  .remember{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:#6B7280;
+  }
+
+  .remember input{ accent-color:var(--brass); }
+
+  .link-muted{
+    font-size:13px;
+    color:var(--sage);
+    text-decoration:none;
+    font-weight:500;
+  }
+  .link-muted:hover{ text-decoration:underline; }
+
+  .btn-primary{
+    width:100%;
+    padding:14px 0;
+    background:var(--ink);
+    color:var(--ivory);
+    border:none;
+    border-radius:9px;
+    font-family:'Inter', sans-serif;
+    font-size:14.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background 0.2s ease, transform 0.15s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+
+  .btn-primary:hover{
+    background:var(--ink-soft);
+  }
+  .btn-primary:active{
+    transform:scale(0.99);
+  }
+
+  .btn-primary:focus-visible, .role-toggle button:focus-visible, .link-muted:focus-visible, .swipe-hint:focus-visible, .back-hint:focus-visible{
+    outline:2px solid var(--brass);
+    outline-offset:2px;
+  }
+
+  .divider{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin:28px 0;
+    color:#B8B2A2;
+    font-size:12px;
+  }
+  .divider::before, .divider::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--hairline);
+  }
+
+  .footer-text{
+    text-align:center;
+    font-size:13px;
+    color:#8A8577;
+  }
+
+  .footer-text a{
+    color:var(--ink);
+    font-weight:600;
+    text-decoration:none;
+  }
+  .footer-text a:hover{ color:var(--brass); }
+
+  @media (max-width: 880px){
+    .signin-panel{ grid-template-columns: 1fr; overflow-y:auto; }
+    .brand-panel{ min-height:240px; padding:36px; }
+    .headline h1{ font-size:30px; }
+    .ticker{ display:none; }
+    .back-hint{ top:24px; right:24px; }
+    .form-panel{ padding:32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scene" id="scene">
+
+  <!-- PANEL 1: Landing -->
+  <section class="panel landing-panel" id="landingPanel">
+    <div class="landing-mark"><span class="dot"></span> Internal system</div>
+    <h1 class="landing-title">Attendance<em>System</em></h1>
+    <p class="landing-sub">Every arrival, quietly on the record. Swipe or scroll right to sign in.</p>
+    <button class="swipe-hint" id="swipeHint" aria-label="Continue to sign in">
+      Scroll or swipe to continue <span class="arrow">→</span>
+    </button>
+  </section>
+
+  <!-- PANEL 2: Sign in -->
+  <section class="panel signin-panel" id="signinPanel">
+
+    <!-- LEFT: Brand panel -->
+    <div class="brand-panel">
+
+      <button class="back-hint" id="backHint" aria-label="Back">← Back</button>
+
+      <div class="ticker">
+        <div class="ticker-track" id="tickerTrack"></div>
+      </div>
+
+      <div class="brand-mark"><span class="dot"></span> Attendance System</div>
+
+      <div class="headline">
+        <h1>Attendance System</h1>
+      </div>
+
+      <div class="foot-note">© 2026 Attendance System — Internal system</div>
+    </div>
+
+    <!-- RIGHT: Form panel -->
+    <div class="form-panel">
+      <div class="card">
+        <span class="eyebrow-dark">Sign in</span>
+        <h2>Welcome back</h2>
+        <p class="sub">Choose your role to continue to your dashboard.</p>
+
+        <div class="role-toggle">
+          <button type="button" class="active" id="btnEmployee">Employee</button>
+          <button type="button" id="btnAdmin">Admin / HR</button>
+        </div>
+
+        <form id="loginForm">
+          <div class="field">
+            <label id="idLabel">Employee ID</label>
+            <input type="text" inputmode="numeric" id="idInput" placeholder="e.g. 4 or EMP004" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label>Password</label>
+            <input type="password" placeholder="••••••••" autocomplete="off">
+          </div>
+
+          <div class="row-between">
+            <label class="remember">
+              <input type="checkbox"> Remember me
+            </label>
+            <a href="#" class="link-muted">Forgot access?</a>
+          </div>
+
+          <div class="form-error" id="formError"></div>
+
+          <button type="submit" class="btn-primary" id="submitBtn">Continue →</button>
+        </form>
+
+        <div class="divider">or</div>
+
+        <p class="footer-text">Trouble signing in? <a href="#">Contact HR</a></p>
+      </div>
+    </div>
+
+  </section>
+
+</div>
+
+<script>
+  // ---- Generate an anonymized scrolling ticker (no personal names) ----
+  const idPool = ["EMP014","EMP022","EMP031","EMP008","EMP019","EMP026","EMP003","EMP041"];
+  const statuses = ["Recognized","Checked in","Checked out"];
+
+  function randomTime(){
+    const h = String(Math.floor(Math.random()*10)+8).padStart(2,'0');
+    const m = String(Math.floor(Math.random()*60)).padStart(2,'0');
+    const s = String(Math.floor(Math.random()*60)).padStart(2,'0');
+    return `${h}:${m}:${s}`;
+  }
+
+  let rows = "";
+  for(let i=0;i<24;i++){
+    const n = idPool[Math.floor(Math.random()*idPool.length)];
+    const st = statuses[Math.floor(Math.random()*statuses.length)];
+    rows += `<div class="ticker-row"><span class="time">${randomTime()}</span>${n} <span class="status">— ${st}</span></div>`;
+  }
+  document.getElementById('tickerTrack').innerHTML = rows + rows;
+
+  // ---- Role toggle behavior ----
+  const btnEmployee = document.getElementById('btnEmployee');
+  const btnAdmin = document.getElementById('btnAdmin');
+  const idLabel = document.getElementById('idLabel');
+  const idInput = document.getElementById('idInput');
+  let currentRole = 'employee';
+
+  btnEmployee.addEventListener('click', () => {
+    btnEmployee.classList.add('active');
+    btnAdmin.classList.remove('active');
+    idLabel.textContent = "Employee ID";
+    idInput.placeholder = "e.g. 4";
+    currentRole = 'employee';
+  });
+
+  btnAdmin.addEventListener('click', () => {
+    btnAdmin.classList.add('active');
+    btnEmployee.classList.remove('active');
+    idLabel.textContent = "Your ID or name (as HR/Admin)";
+    idInput.placeholder = "e.g. 6, EMP006, or hr-01";
+    currentRole = 'admin';
+  });
+
+  // ---- Login submit: calls the FastAPI backend ----
+  const API_BASE = "";  // served from the same FastAPI origin now
+  const loginForm = document.getElementById('loginForm');
+  const formError = document.getElementById('formError');
+  const submitBtn = document.getElementById('submitBtn');
+
+  function showError(message){
+    formError.textContent = message;
+    formError.classList.add('visible');
+  }
+  function clearError(){
+    formError.classList.remove('visible');
+    formError.textContent = '';
+  }
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const rawInput = idInput.value.trim();
+    if (!rawInput){
+      showError(currentRole === 'admin'
+        ? "Enter your employee ID or name to sign in as Admin/HR."
+        : "Enter a valid employee ID (e.g. 4 or EMP004).");
+      return;
+    }
+
+    // Only accept "4", "004", or "EMP004" (case-insensitive) as an ID —
+    // anything else used to silently strip to stray digits and log into
+    // whatever employee happened to have that ID. Wrong input should error
+    // (or, for Admin/HR, fall back to a name lookup), not quietly sign you
+    // in as the wrong person.
+    const idMatch = rawInput.match(/^(?:emp)?0*(\d+)$/i);
+
+    let lookupUrl;
+    if (idMatch){
+      lookupUrl = `${API_BASE}/api/login/${idMatch[1]}`;
+    } else if (currentRole === 'admin'){
+      // Not a valid ID format — treat it as a name (e.g. "hr-01") for Admin/HR only.
+      lookupUrl = `${API_BASE}/api/login-by-name/${encodeURIComponent(rawInput)}`;
+    } else {
+      showError("Enter a valid employee ID (e.g. 4 or EMP004) — not a name.");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in...";
+
+    try{
+      const res = await fetch(lookupUrl);
+      if (!res.ok){
+        throw new Error(res.status === 404
+          ? (idMatch ? "Employee ID not found." : "No employee found with that name.")
+          : "Something went wrong.");
+      }
+      const data = await res.json();
+
+      if (currentRole === 'admin'){
+        // Still no real admin credentials table — this doesn't check that the
+        // person is actually HR, just captures who they say they are so
+        // enrollment can record a real "created by" instead of a hardcoded
+        // placeholder. Same trust level as the employee password field.
+        sessionStorage.setItem('adminIdentity', JSON.stringify({
+          employee_id: data.employee_id,
+          name: data.name
+        }));
+        window.location.href = "admin-employees.html";
+        return;
+      }
+
+      window.location.href = `dashboard.html?emp=${data.employee_id}`;
+    } catch(err){
+      showError(err.message === "Failed to fetch"
+        ? "Can't reach the server. Is uvicorn running on port 8000?"
+        : err.message);
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Continue →";
+    }
+  });
+
+  // ---- Landing -> Sign-in swipe / scroll transition ----
+  const scene = document.getElementById('scene');
+  const swipeHint = document.getElementById('swipeHint');
+  const backHint = document.getElementById('backHint');
+  let onSignin = false;
+  let locked = false;
+
+  function goToSignin(){
+    if (onSignin) return;
+    onSignin = true;
+    scene.classList.add('show-signin');
+  }
+
+  function goToLanding(){
+    if (!onSignin) return;
+    onSignin = false;
+    scene.classList.remove('show-signin');
+  }
+
+  function lockBriefly(){
+    locked = true;
+    setTimeout(() => { locked = false; }, 950);
+  }
+
+  // Wheel / trackpad (vertical or horizontal intent both trigger a swipe)
+  window.addEventListener('wheel', (e) => {
+    if (locked) return;
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (delta > 12 && !onSignin){ goToSignin(); lockBriefly(); }
+    else if (delta < -12 && onSignin){ goToLanding(); lockBriefly(); }
+  }, { passive:true });
+
+  // Touch swipe
+  let touchStartX = 0, touchStartY = 0;
+  window.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive:true });
+
+  window.addEventListener('touchend', (e) => {
+    if (locked) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) < Math.abs(dy)) return; // vertical gesture, ignore
+    if (dx < -40 && !onSignin){ goToSignin(); lockBriefly(); }
+    else if (dx > 40 && onSignin){ goToLanding(); lockBriefly(); }
+  }, { passive:true });
+
+  // Keyboard
+  window.addEventListener('keydown', (e) => {
+    if (locked) return;
+    if ((e.key === 'ArrowRight' || e.key === 'Enter') && !onSignin){ goToSignin(); lockBriefly(); }
+    else if (e.key === 'ArrowLeft' && onSignin){ goToLanding(); lockBriefly(); }
+  });
+
+  swipeHint.addEventListener('click', () => { goToSignin(); lockBriefly(); });
+  backHint.addEventListener('click', () => { goToLanding(); lockBriefly(); });
+</script>
+
+</body>
+</html>

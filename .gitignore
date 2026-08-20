@@ -1,0 +1,18 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Config / secrets
+config.json
+
+# Build artifacts
+kiosk/build/
+kiosk/dist/
+*.spec
+
+# Editor
+.vscode/
+
+# OS
+.DS_Store
